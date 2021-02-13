@@ -1,11 +1,14 @@
 const express = require('express')
 const router = express.Router()
+const passport = require('passport')
 
 const authController = require('../controllers/authController')
 
-router.post('/login', authController.login)
-router.post('/create_account', authController.createNewAccount)
-router.post('/activate_account', authController.activateAccount)
-
+router.post('/login_fb', passport.authenticate('facebook-token', {session: false}), function(req, res, next) {
+    if (!req.user) {
+      return res.send(401, 'User Not Authenticated')
+    }
+    next()
+}, authController.loginWithFacebook)
 
 module.exports = router
