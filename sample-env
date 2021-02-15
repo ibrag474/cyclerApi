@@ -16,3 +16,8 @@ domain_name=
 
 public_vapid_key=
 private_vapid_key=
+
+facebook_client_id=
+facebook_client_secret=
+
+google_client_id=

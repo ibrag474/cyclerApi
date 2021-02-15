@@ -20,3 +20,23 @@ exports.loginWithFacebook = (req, res) => {
         }
     })
 }
+
+exports.loginWithGoogle = (req, res) => {
+    const body = req.body;
+    authModel.loginWithGoogle(body.idToken)
+    .then(result => {
+        res.json({
+            success: {
+                message: 'Logged in successfully.',
+                token: result
+            }
+        });
+    })
+    .catch(err => {
+        res.status(401).json({
+            "error": {
+                "message": err,
+            }
+        });
+    })
+}

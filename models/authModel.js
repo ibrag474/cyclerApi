@@ -42,6 +42,65 @@ exports.loginWithFacebook = (data, callback) => {
     })
 }
 
+exports.loginWithGoogle = async (idToken) => {
+  let result = await new Promise(async (resolve, reject) => {
+    const { OAuth2Client } = require('google-auth-library');
+    const client = new OAuth2Client(process.env.google_client_id);
+    let payload = '';
+    client.verifyIdToken({
+      idToken: idToken,
+      audience: [
+        process.env.google_client_id_android,
+        process.env.google_client_id_expo
+      ],
+    })
+      .then(ticket => {
+        payload = ticket.getPayload();
+        payload.email = payload.email.toLowerCase()
+        function login() {
+          db.runQueryWithValuesAsync("SELECT id FROM users WHERE email = $1",
+            [payload.email])
+            .then(res => {
+              jwt.signToken({ userid: res.rows[0].id }, null, (err, token) => {
+                if (!err) {
+                  resolve(token);
+                } else {
+                  reject(err)
+                }
+              })
+            })
+        }
+        db.runQueryWithValuesAsync('SELECT id FROM users WHERE email = $1',
+          [payload.email])
+          .then(res => {
+            if (res.rowCount == 1) {
+              login()
+            } else {
+              //create account and login
+              const newUserId = generateId()
+              const queries = [
+                {
+                  text: "INSERT INTO users (id, name, surname, email, reg_date) VALUES($1, $2, $3, $4, NOW())",
+                  values: [newUserId, payload.given_name, data.family_name, payload.email]
+                },
+                { text: "INSERT INTO user_auth (user_id) VALUES($1)", values: [newUserId] },
+              ]
+              db.runTransactionsAsync(queries)
+                .then(() => {
+                  login()
+                })
+                .catch(err => {
+                  console.log(err)
+                  reject("Failed to save information")
+                })
+            }
+          })
+      })
+      .catch(console.error);
+  })
+  return result;
+}
+
 function generateId() {
   const characters = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'
   let result = ''

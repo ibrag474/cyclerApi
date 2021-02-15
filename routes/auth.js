@@ -11,4 +11,6 @@ router.post('/login_fb', passport.authenticate('facebook-token', {session: false
     next()
 }, authController.loginWithFacebook)
 
+router.post('/login_google',  authController.loginWithGoogle)
+
 module.exports = router
