@@ -14,9 +14,6 @@ app.use(bp.json({limit: '50mb'}))
 app.use(bp.urlencoded({extended: false}))
 app.use(cors())
 
-//decode jwt
-app.use(accessMgr.checkToken)
-
 passport.use(new FacebookTokenStrategy({
     clientID: process.env.facebook_client_id,
     clientSecret: process.env.facebook_client_secret,
@@ -26,7 +23,7 @@ passport.use(new FacebookTokenStrategy({
 ))
 
 app.use('/auth', authRouter)
-app.use('/rides', ridesRouter)
+app.use('/rides', accessMgr.checkToken, ridesRouter)
 
 app.listen(process.env.port, process.env.host, () => {
     console.log(`Cycler running on port ${process.env.port}`)

@@ -5,7 +5,7 @@ exports.nearbyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
         const query = {
             text: "SELECT id, user_id, avg_speed, distance, duration, group_type, bike_type, \
-            date, title, comment, start_lat, start_lon, \
+            date, title, start_lat, start_lon, \
             CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
             FROM rides \
             WHERE CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) <= $3",
@@ -45,6 +45,46 @@ exports.nearbyRides = async (data) => {
         
         query.text += "ORDER BY from_me ASC"
 
+        db.runQueryAsync(query)
+        .then(res => {
+            resolve(res.rows)
+        })
+        .catch(err => {
+            reject(err)
+        })
+    })
+    return result
+}
+
+exports.getRide = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        const query = {
+            text: "SELECT id, user_id, avg_speed, distance, duration, group_type, bike_type, \
+            date, title, comment, start_lat, start_lon, \
+            CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
+            FROM rides WHERE id = $3",
+            values: [data.lat, data.lon, data.id]
+        }
+        db.runQueryAsync(query)
+        .then(res => {
+            resolve(res.rows[0])
+        })
+        .catch(err => {
+            reject(err)
+        })
+    })
+    return result
+}
+
+exports.getMyRides = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        const query = {
+            text: "SELECT id, user_id, avg_speed, distance, duration, group_type, bike_type, \
+            date, title, comment, start_lat, start_lon, \
+            CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
+            FROM rides WHERE user_id = $3",
+            values: [data.lat, data.lon, data.user.userid]
+        }
         db.runQueryAsync(query)
         .then(res => {
             resolve(res.rows)
