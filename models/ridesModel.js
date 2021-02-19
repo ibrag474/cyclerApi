@@ -1,5 +1,5 @@
 const db = require('../utils/db/db')
-
+const { generateId }= require('../utils/genId')
 
 exports.nearbyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
@@ -88,6 +88,29 @@ exports.getMyRides = async (data) => {
         db.runQueryAsync(query)
         .then(res => {
             resolve(res.rows)
+        })
+        .catch(err => {
+            reject(err)
+        })
+    })
+    return result
+}
+
+exports.postRide = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        const query = {
+            text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
+                bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date) \
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW())",
+            values: [
+                generateId(), data.user.userid, data.avg_speed, data.distance,
+                data.duration, data.group_type, data.bike_type, data.date,
+                data.title, data.comment, data.start_lat, data.start_lon, data.trackpoints
+            ]
+        }
+        db.runQueryAsync(query)
+        .then(() => {
+            resolve()
         })
         .catch(err => {
             reject(err)

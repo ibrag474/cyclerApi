@@ -71,3 +71,97 @@ exports.getMyRides = (req, res) => {
         res.status(400).json({ error: { message: "Trūksta parametrų" } })
     }
 }
+
+exports.postRide = (req, res) => {
+    const json = req.body
+    json.user = req.user
+    console.log(json)
+    const props = [
+        "lat", "lon", "user", "avg_speed", "distance",
+        "duration", "group_type", "bike_type", "date",
+        "title", "comment", "start_lat", "start_lon",
+        "trackpoints"
+    ]
+    if (checkProperties(props, json)) {
+        ridesModel.postRide(json)
+            .then(rides => {
+                res.json({
+                    success: {
+                        message: "Ride posted."
+                    }
+                })
+            })
+            .catch(err => {
+                console.log(err)
+                res.status(400).json({
+                    "error": {
+                        "message": "Failed to load rides.",
+                    }
+                })
+            })
+    } else {
+        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+    }
+}
+
+exports.editRide = (req, res) => {
+    const json = req.body
+    json.user = req.user
+    const props = [
+        "lat", "lon", "user", "avg_speed", "distance",
+        "duration", "group_type", "bike_type", "date",
+        "title", "comment", "start_lat", "start_lon",
+        "trackpoints"
+    ]
+    if (checkProperties(props, json)) {
+        /*ridesModel.postRide(json)
+            .then(rides => {
+                res.json({
+                    success: {
+                        message: "Ride posted."
+                    }
+                })
+            })
+            .catch(err => {
+                console.log(err)
+                res.status(401).json({
+                    "error": {
+                        "message": "Failed to load rides.",
+                    }
+                })
+            })*/
+    } else {
+        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+    }
+}
+
+exports.deleteRide = (req, res) => {
+    const json = req.body
+    json.user = req.user
+    const props = [
+        "lat", "lon", "user", "avg_speed", "distance",
+        "duration", "group_type", "bike_type", "date",
+        "title", "comment", "start_lat", "start_lon",
+        "trackpoints"
+    ]
+    if (checkProperties(props, json)) {
+        /*ridesModel.postRide(json)
+            .then(rides => {
+                res.json({
+                    success: {
+                        message: "Ride posted."
+                    }
+                })
+            })
+            .catch(err => {
+                console.log(err)
+                res.status(401).json({
+                    "error": {
+                        "message": "Failed to load rides.",
+                    }
+                })
+            })*/
+    } else {
+        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+    }
+}
