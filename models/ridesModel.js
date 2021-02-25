@@ -26,7 +26,7 @@ exports.nearbyRides = async (data) => {
         }
         if (data.hasOwnProperty("bike_type")) {
             query.text += ` AND bike_type = $${query.values.length+1}`
-            query.values.push(data.bike_type)
+            query.values.push(data.bike_type.toLowerCase())
         }
         if (data.hasOwnProperty("date_min") && data.hasOwnProperty("date_max")) {
             query.text += ` AND date BETWEEN $${query.values.length+1} AND $${query.values.length+2}`
@@ -98,13 +98,14 @@ exports.getMyRides = async (data) => {
 
 exports.postRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
+        data.trackpoints = data.trackpoints.map(p => Number.parseFloat(p).toFixed(5))
         const query = {
             text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
                 bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date) \
                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW())",
             values: [
                 generateId(), data.user.userid, data.avg_speed, data.distance,
-                data.duration, data.group_type, data.bike_type, data.date,
+                data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
                 data.title, data.comment, data.start_lat, data.start_lon, data.trackpoints
             ]
         }

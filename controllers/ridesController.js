@@ -13,7 +13,7 @@ exports.nearbyRides = (req, res) => {
             })
             .catch(err => {
                 console.log(err)
-                res.status(401).json({
+                res.status(400).json({
                     "error": {
                         "message": "Failed to load rides.",
                     }
@@ -37,7 +37,7 @@ exports.getRide = (req, res) => {
             })
             .catch(err => {
                 console.log(err)
-                res.status(401).json({
+                res.status(400).json({
                     "error": {
                         "message": "Failed to load rides.",
                     }
@@ -61,7 +61,7 @@ exports.getMyRides = (req, res) => {
             })
             .catch(err => {
                 console.log(err)
-                res.status(401).json({
+                res.status(400).json({
                     "error": {
                         "message": "Failed to load rides.",
                     }
@@ -75,7 +75,6 @@ exports.getMyRides = (req, res) => {
 exports.postRide = (req, res) => {
     const json = req.body
     json.user = req.user
-    console.log(json)
     const props = [
         "lat", "lon", "user", "avg_speed", "distance",
         "duration", "group_type", "bike_type", "date",
@@ -124,7 +123,7 @@ exports.editRide = (req, res) => {
             })
             .catch(err => {
                 console.log(err)
-                res.status(401).json({
+                res.status(400).json({
                     "error": {
                         "message": "Failed to load rides.",
                     }
@@ -155,7 +154,7 @@ exports.deleteRide = (req, res) => {
             })
             .catch(err => {
                 console.log(err)
-                res.status(401).json({
+                res.status(400).json({
                     "error": {
                         "message": "Failed to load rides.",
                     }
