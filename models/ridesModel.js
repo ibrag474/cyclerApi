@@ -99,6 +99,10 @@ exports.getMyRides = async (data) => {
 exports.postRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
         data.trackpoints = data.trackpoints.map(p => Number.parseFloat(p).toFixed(5))
+        if (data.start_lat == null || data.start_lon == null) {
+            data.start_lat = data.trackpoints[0]
+            data.start_lon = data.trackpoints[1]
+        }
         const query = {
             text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
                 bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date) \
