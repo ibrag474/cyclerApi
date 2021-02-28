@@ -1,5 +1,5 @@
 const db = require('../utils/db/db')
-const { generateId }= require('../utils/genId')
+const { generateId } = require('../utils/genId')
 
 exports.nearbyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
@@ -13,27 +13,27 @@ exports.nearbyRides = async (data) => {
         }
 
         if (data.hasOwnProperty("group_type")) {
-            query.text += ` AND group_type = $${query.values.length+1}`
+            query.text += ` AND group_type = $${query.values.length + 1}`
             query.values.push(data.group_type.toUpperCase())
         }
         if (data.hasOwnProperty("avg_spd_min") && data.hasOwnProperty("avg_spd_max")) {
-            query.text += ` AND avg_speed BETWEEN $${query.values.length+1} AND $${query.values.length+2}`
+            query.text += ` AND avg_speed BETWEEN $${query.values.length + 1} AND $${query.values.length + 2}`
             query.values.push(data.avg_spd_min, data.avg_spd_max)
         }
         if (data.hasOwnProperty("dist_min") && data.hasOwnProperty("dist_max")) {
-            query.text += ` AND distance BETWEEN $${query.values.length+1} AND $${query.values.length+2}`
+            query.text += ` AND distance BETWEEN $${query.values.length + 1} AND $${query.values.length + 2}`
             query.values.push(data.dist_min, data.dist_max)
         }
         if (data.hasOwnProperty("bike_type")) {
-            query.text += ` AND bike_type = $${query.values.length+1}`
+            query.text += ` AND bike_type = $${query.values.length + 1}`
             query.values.push(data.bike_type.toLowerCase())
         }
         if (data.hasOwnProperty("date_min") && data.hasOwnProperty("date_max")) {
-            query.text += ` AND date BETWEEN $${query.values.length+1} AND $${query.values.length+2}`
+            query.text += ` AND date BETWEEN $${query.values.length + 1} AND $${query.values.length + 2}`
             query.values.push(data.date_min, data.date_max)
         }
         if (data.hasOwnProperty("time_min") && data.hasOwnProperty("time_max")) {
-            query.text += ` AND extract(hour from date) BETWEEN $${query.values.length+1} AND $${query.values.length+2}`
+            query.text += ` AND extract(hour from date) BETWEEN $${query.values.length + 1} AND $${query.values.length + 2}`
             query.values.push(data.time_min, data.time_max)
         }
         if (data.hasOwnProperty("myRideOnly")) {
@@ -42,16 +42,16 @@ exports.nearbyRides = async (data) => {
         if (data.hasOwnProperty("friendRide")) {
 
         }
-        
+
         query.text += "ORDER BY from_me ASC"
 
         db.runQueryAsync(query)
-        .then(res => {
-            resolve(res.rows)
-        })
-        .catch(err => {
-            reject(err)
-        })
+            .then(res => {
+                resolve(res.rows)
+            })
+            .catch(err => {
+                reject(err)
+            })
     })
     return result
 }
@@ -59,19 +59,22 @@ exports.nearbyRides = async (data) => {
 exports.getRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
         const query = {
-            text: "SELECT id, user_id, avg_speed, distance, duration, group_type, bike_type, \
-            date, title, comment, start_lat, start_lon, \
+            text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
+            date, title, comment, start_lat, start_lon, ride_participants.status, \
             CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
-            FROM rides WHERE id = $3",
-            values: [data.lat, data.lon, data.id]
+            FROM rides \
+            LEFT JOIN ride_participants ON ride_participants.user_id = $4 AND ride_participants.ride_id = $3 \
+            WHERE id = $3",
+            values: [data.lat, data.lon, data.id, data.user.userid]
         }
         db.runQueryAsync(query)
-        .then(res => {
-            resolve(res.rows[0])
-        })
-        .catch(err => {
-            reject(err)
-        })
+            .then(res => {
+                if (res.rows[0].status == null) res.rows[0].status = 'n'
+                resolve(res.rows[0])
+            })
+            .catch(err => {
+                reject(err)
+            })
     })
     return result
 }
@@ -86,12 +89,12 @@ exports.getMyRides = async (data) => {
             values: [data.lat, data.lon, data.user.userid]
         }
         db.runQueryAsync(query)
-        .then(res => {
-            resolve(res.rows)
-        })
-        .catch(err => {
-            reject(err)
-        })
+            .then(res => {
+                resolve(res.rows)
+            })
+            .catch(err => {
+                reject(err)
+            })
     })
     return result
 }
@@ -114,12 +117,57 @@ exports.postRide = async (data) => {
             ]
         }
         db.runQueryAsync(query)
-        .then(() => {
-            resolve()
-        })
-        .catch(err => {
-            reject(err)
-        })
+            .then(() => {
+                resolve()
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
+exports.joinRide = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "SELECT user_id FROM rides WHERE id = $1",
+            [data.id]
+        )
+            .then(res => {
+                if (res.rowCount == 1 && res.rows[0].user_id !== data.user.userid) {
+                    db.runQueryWithValuesAsync(
+                        "INSERT INTO ride_participants (user_id, ride_id, status) VALUES ($1, $2, $3)",
+                        [data.user.userid, data.id, 'p']
+                    )
+                        .then(() => {
+                            resolve()
+                        })
+                        .catch(err => {
+                            reject(err)
+                        })
+                } else {
+                    reject()
+                }
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
+exports.leaveRide = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "DELETE FROM ride_participants WHERE user_id = $1 AND ride_id = $2",
+            [data.user.userid, data.id]
+        )
+            .then(() => {
+                resolve()
+            })
+            .catch(err => {
+                reject(err)
+            })
     })
     return result
 }

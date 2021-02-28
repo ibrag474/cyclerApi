@@ -164,3 +164,55 @@ exports.deleteRide = (req, res) => {
         res.status(400).json({ error: { message: "Trūksta parametrų" } })
     }
 }
+
+exports.joinRide = (req, res) => {
+    const json = req.query
+    json.user = req.user
+    const props = ["id"]
+    if (checkProperties(props, json)) {
+        ridesModel.joinRide(json)
+            .then(() => {
+                res.json({
+                    success: {
+                        message: "Joined."
+                    }
+                })
+            })
+            .catch(err => {
+                console.log(err)
+                res.status(400).json({
+                    "error": {
+                        "message": "Failed to join ride.",
+                    }
+                })
+            })
+    } else {
+        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+    }
+}
+
+exports.leaveRide = (req, res) => {
+    const json = req.query
+    json.user = req.user
+    const props = ["id"]
+    if (checkProperties(props, json)) {
+        ridesModel.leaveRide(json)
+            .then(() => {
+                res.json({
+                    success: {
+                        message: "Leaved."
+                    }
+                })
+            })
+            .catch(err => {
+                console.log(err)
+                res.status(400).json({
+                    "error": {
+                        "message": "Failed to leave ride.",
+                    }
+                })
+            })
+    } else {
+        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+    }
+}
