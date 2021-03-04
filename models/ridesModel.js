@@ -60,7 +60,7 @@ exports.getRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
         const query = {
             text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
-            date, title, comment, start_lat, start_lon, ride_participants.status, \
+            date, title, comment, start_lat, start_lon, trackpoints, ride_participants.status, \
             CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
             FROM rides \
             LEFT JOIN ride_participants ON ride_participants.user_id = $4 AND ride_participants.ride_id = $3 \
@@ -117,6 +117,57 @@ exports.postRide = async (data) => {
             ]
         }
         db.runQueryAsync(query)
+            .then(() => {
+                resolve()
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
+exports.editRide = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        data.trackpoints = data.trackpoints.map(p => Number.parseFloat(p).toFixed(5))
+        if (data.start_lat == null || data.start_lon == null) {
+            data.start_lat = data.trackpoints[0]
+            data.start_lon = data.trackpoints[1]
+        }
+        const query = {
+            text: "UPDATE rides SET avg_speed=$3, distance=$4, duration=$5,\
+                group_type=$6, bike_type=$7, date=$8, title=$9, comment=$10, start_lat=$11, start_lon=$12, \
+                trackpoints=$13 WHERE id = $1 AND user_id = $2",
+            values: [
+                data.id, data.user.userid, data.avg_speed, data.distance,
+                data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
+                data.title, data.comment, data.start_lat, data.start_lon, data.trackpoints
+            ]
+        }
+        db.runQueryAsync(query)
+            .then(() => {
+                resolve()
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
+exports.deleteRide = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        const queries = [
+            {
+                text: "DELETE FROM rides WHERE id = $1 AND user_id = $2",
+                values: [data.id, data.user.userid]
+            },
+            {
+                text: "DELETE FROM ride_participants WHERE ride_id = $1",
+                values: [data.id]
+            }
+        ]
+        db.runTransactionsAsync(queries)
             .then(() => {
                 resolve()
             })

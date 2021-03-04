@@ -94,7 +94,7 @@ exports.postRide = (req, res) => {
                 console.log(err)
                 res.status(400).json({
                     "error": {
-                        "message": "Failed to load rides.",
+                        "message": "Failed to post ride.",
                     }
                 })
             })
@@ -113,7 +113,7 @@ exports.editRide = (req, res) => {
         "trackpoints"
     ]
     if (checkProperties(props, json)) {
-        /*ridesModel.postRide(json)
+        ridesModel.editRide(json)
             .then(rides => {
                 res.json({
                     success: {
@@ -125,30 +125,26 @@ exports.editRide = (req, res) => {
                 console.log(err)
                 res.status(400).json({
                     "error": {
-                        "message": "Failed to load rides.",
+                        "message": "Failed to edit ride.",
                     }
                 })
-            })*/
+            })
     } else {
         res.status(400).json({ error: { message: "Trūksta parametrų" } })
     }
 }
 
 exports.deleteRide = (req, res) => {
-    const json = req.body
+    const json = req.query
     json.user = req.user
-    const props = [
-        "lat", "lon", "user", "avg_speed", "distance",
-        "duration", "group_type", "bike_type", "date",
-        "title", "comment", "start_lat", "start_lon",
-        "trackpoints"
-    ]
+    const props = ["id"]
+    
     if (checkProperties(props, json)) {
-        /*ridesModel.postRide(json)
-            .then(rides => {
+        ridesModel.deleteRide(json)
+            .then(() => {
                 res.json({
                     success: {
-                        message: "Ride posted."
+                        message: "Ride deleted."
                     }
                 })
             })
@@ -159,7 +155,7 @@ exports.deleteRide = (req, res) => {
                         "message": "Failed to load rides.",
                     }
                 })
-            })*/
+            })
     } else {
         res.status(400).json({ error: { message: "Trūksta parametrų" } })
     }
