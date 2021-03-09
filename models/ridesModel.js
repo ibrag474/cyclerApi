@@ -1,5 +1,6 @@
 const db = require('../utils/db/db')
 const { generateId } = require('../utils/genId')
+const { getStaticMap } = require('../utils/mapbox/mapbox')
 
 exports.nearbyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
@@ -118,6 +119,7 @@ exports.postRide = async (data) => {
         }
         db.runQueryAsync(query)
             .then(() => {
+                getStaticMap(data.trackpoints)
                 resolve()
             })
             .catch(err => {
