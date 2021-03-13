@@ -1,6 +1,7 @@
 const db = require('../utils/db/db')
 const { generateId } = require('../utils/genId')
-const { getStaticMap } = require('../utils/mapbox/mapbox')
+const MapImageLoading = require('../utils/queues/mapImageLoading')
+const { loadMapImage } = require('../utils/images/mapImagesS3')
 
 exports.nearbyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
@@ -48,6 +49,10 @@ exports.nearbyRides = async (data) => {
 
         db.runQueryAsync(query)
             .then(res => {
+                res.rows = res.rows.map(r => {
+                    r.mapImg = loadMapImage(r.id)
+                    return r
+                })
                 resolve(res.rows)
             })
             .catch(err => {
@@ -71,6 +76,7 @@ exports.getRide = async (data) => {
         db.runQueryAsync(query)
             .then(res => {
                 if (res.rows[0].status == null) res.rows[0].status = 'n'
+                res.rows[0].mapImg = loadMapImage(res.rows[0].id)
                 resolve(res.rows[0])
             })
             .catch(err => {
@@ -107,19 +113,20 @@ exports.postRide = async (data) => {
             data.start_lat = data.trackpoints[0]
             data.start_lon = data.trackpoints[1]
         }
+        const newRideId = generateId() 
         const query = {
             text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
                 bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date) \
                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW())",
             values: [
-                generateId(), data.user.userid, data.avg_speed, data.distance,
+                newRideId, data.user.userid, data.avg_speed, data.distance,
                 data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
                 data.title, data.comment, data.start_lat, data.start_lon, data.trackpoints
             ]
         }
         db.runQueryAsync(query)
             .then(() => {
-                getStaticMap(data.trackpoints)
+                MapImageLoading.addToQueue(newRideId, data.trackpoints)
                 resolve()
             })
             .catch(err => {
