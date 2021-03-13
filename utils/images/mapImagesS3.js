@@ -1,4 +1,4 @@
 exports.loadMapImage = (rideId) => {
-    let mapImg = require('fs').readFileSync(`${rideId}.png`)
-    return mapImg
+    let bitmap = require('fs').readFileSync(`${rideId}.png`)
+    return Buffer.from(bitmap).toString('base64')
 }
