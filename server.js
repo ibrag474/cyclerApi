@@ -8,7 +8,8 @@ const passport = require('passport')
 const FacebookTokenStrategy = require('passport-facebook-token')
 
 const authRouter = require('./routes/auth')
-const ridesRouter= require('./routes/rides')
+const ridesRouter = require('./routes/rides')
+const userRouter = require('./routes/user')
 
 app.use(bp.json({limit: '50mb'}))
 app.use(bp.urlencoded({extended: false}))
@@ -24,6 +25,7 @@ passport.use(new FacebookTokenStrategy({
 
 app.use('/auth', authRouter)
 app.use('/rides', accessMgr.checkToken, ridesRouter)
+app.use('/user', accessMgr.checkToken, userRouter)
 
 app.listen(process.env.port, process.env.host, () => {
     console.log(`Cycler running on port ${process.env.port}`)
