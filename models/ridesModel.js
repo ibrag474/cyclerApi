@@ -31,7 +31,7 @@ exports.nearbyRides = async (data) => {
             query.values.push(data.bike_type.toLowerCase())
         }
         if (data.hasOwnProperty("date_min") && data.hasOwnProperty("date_max")) {
-            query.text += ` AND date BETWEEN $${query.values.length + 1} AND $${query.values.length + 2}`
+            query.text += ` AND date BETWEEN  $${query.values.length + 1} AND $${query.values.length + 2}`
             query.values.push(data.date_min, data.date_max)
         }
         if (data.hasOwnProperty("time_min") && data.hasOwnProperty("time_max")) {
