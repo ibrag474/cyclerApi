@@ -1,5 +1,6 @@
 const Queue = require('bull')
 const { getStaticMap } = require('../mapbox/mapbox')
+const awsS3Queue = require('./awsS3PutObject')
 
 //Queue for map image of ride loading
 
@@ -26,9 +27,8 @@ async function loadNSave(rideId, trackpoints) {
                 console.error(e)
                 reject(e)
             })
-        require('fs').writeFileSync(`${rideId}.png`, img)
+        awsS3Queue.addToQueue(rideId, img)
         resolve()
-        //prijungti aws s3
     })
     return result
 }

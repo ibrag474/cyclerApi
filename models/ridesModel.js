@@ -1,7 +1,7 @@
 const db = require('../utils/db/db')
 const { generateId } = require('../utils/genId')
 const MapImageLoading = require('../utils/queues/mapImageLoading')
-const { loadMapImage } = require('../utils/images/mapImagesS3')
+const { getObjectSignedUrl } = require('../utils/aws')
 
 exports.nearbyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
@@ -50,7 +50,7 @@ exports.nearbyRides = async (data) => {
         db.runQueryAsync(query)
             .then(res => {
                 res.rows = res.rows.map(r => {
-                    r.mapImg = loadMapImage(r.id)
+                    r.mapImg = getObjectSignedUrl(`${r.id}.png`)
                     return r
                 })
                 resolve(res.rows)
@@ -76,7 +76,7 @@ exports.getRide = async (data) => {
         db.runQueryAsync(query)
             .then(res => {
                 if (res.rows[0].status == null) res.rows[0].status = 'n'
-                res.rows[0].mapImg = loadMapImage(res.rows[0].id)
+                res.rows[0].mapImg = getObjectSignedUrl(`${res.rows[0].id}.png`)
                 resolve(res.rows[0])
             })
             .catch(err => {
@@ -97,6 +97,10 @@ exports.getMyRides = async (data) => {
         }
         db.runQueryAsync(query)
             .then(res => {
+                res.rows = res.rows.map(r => {
+                    r.mapImg = getObjectSignedUrl(`${r.id}.png`)
+                    return r
+                })
                 resolve(res.rows)
             })
             .catch(err => {

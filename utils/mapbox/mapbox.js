@@ -12,11 +12,9 @@ exports.getStaticMap = async (trackpoints) => {
             + `/auto/428x172?access_token=`
             + process.env.mapbox_token, (res) => {
                 var data = new Stream();
-
                 res.on('data', function (chunk) {
                     data.push(chunk)
                 });
-
                 res.on('end', () => {
                     resolve(data.read())
                 });
