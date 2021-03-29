@@ -1,28 +1,40 @@
-const webpush = require('web-push')
+const { Expo } = require('expo-server-sdk')
+const { getPushTokens, unregisterPushToken } = require('../../models/notificationsModel')
 
-const publicVapidKey = process.env.public_vapid_key
-const privateVapidKey = process.env.private_vapid_key
+let expo = new Expo()
 
-webpush.setVapidDetails('mailto:a.c@a.c', publicVapidKey, privateVapidKey)
-const {getSubscribtions} = require('../../models/notificationModel')
-
-exports.sendNotification = (title, body, lang) => {
-    getSubscribtions(lang)
-    .then(subs => {
-        const payload = JSON.stringify({ title: title, body: body})
-        let subscription = {}
-        subs.forEach(sub => {
-            subscription.endpoint = sub.endpoint
-            subscription.keys = {}
-            subscription.keys.auth = sub.auth
-            subscription.keys.p256dh = sub.p256dh
-            webpush.sendNotification(subscription, payload).catch(error => {
-                console.error(error.stack)
+exports.sendNotifications = async (notifications) => {
+    let messages = [];
+    let userids = notifications.map(e => e.userid)
+    const pushTokens = await getPushTokens(userids).catch(err => console.error(err))
+    notifications.forEach(n => {
+        const clientTokens = pushTokens.filter(t => t.userid == n.userid)
+        clientTokens.forEach(ct => {
+            messages.push({
+                to: ct.token,
+                sound: 'default',
+                body: n.body,
+                data: n.data,
             })
         })
     })
-    .catch(err => {
-        console.log(err)
-        res.status(400).json({error: {message: "Failed"}})
-    })
+    let chunks = expo.chunkPushNotifications(messages);
+    // Send the chunks to the Expo push notification service. There are
+    // different strategies you could use. A simple one is to send one chunk at a
+    // time, which nicely spreads the load out over time:
+    let ntIndex = 0
+    for (let chunk of chunks) {
+        try {
+            let ticketChunk = await expo.sendPushNotificationsAsync(chunk);
+            //console.log(ticketChunk);
+            if (ticketChunk[0].status === "error") {
+                if (ticketChunk[0].details.error === "DeviceNotRegistered") {
+                    unregisterPushToken(messages[ntIndex].to).catch(err => console.error(err))
+                }
+            }
+        } catch (error) {
+            console.error(error);
+        }
+        ntIndex++
+    }
 }

@@ -1,0 +1,47 @@
+const db = require('../utils/db/db')
+
+exports.registerPushToken = async data => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            'INSERT INTO push_tokens (userid, token) \
+                    VALUES ($1, $2)',
+            [data.userid, data.pushToken])
+            .then(res => {
+                resolve()
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
+exports.unregisterPushToken = async token => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            'DELETE FROM push_tokens WHERE token = $1',
+            [token])
+            .then(res => {
+                resolve()
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
+exports.getPushTokens = async (userids) => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            'SELECT userid, token FROM push_tokens WHERE userid = ANY($1)',
+            [userids])
+            .then(res => {
+                resolve(res.rows)
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}

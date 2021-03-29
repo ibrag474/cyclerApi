@@ -29,6 +29,8 @@ exports.putObject = async (key, file) => {
   return result
 }
 
+//add deleteObject
+
 exports.getObjectSignedUrl = (key) => {
   const url = s3.getSignedUrl("getObject", {
     Bucket: BUCKET,
