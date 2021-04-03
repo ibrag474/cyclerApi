@@ -31,13 +31,13 @@ app.post('/', function (req, res) {
   r
 });*/
 
-/*
+
 const {sendNotifications} = require('./utils/notifications/notifications')
 app.post('/notif', function (req, res) {
   sendNotifications([{userid: 'oMtFKsXCmJB', body: "Testing notifications", data: {some: "data"}}])
   res.json({})
 });
-*/
+
 passport.use(new FacebookTokenStrategy({
   clientID: process.env.facebook_client_id,
   clientSecret: process.env.facebook_client_secret,

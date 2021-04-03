@@ -26,8 +26,8 @@ exports.sendNotifications = async (notifications) => {
     for (let chunk of chunks) {
         try {
             let ticketChunk = await expo.sendPushNotificationsAsync(chunk);
-            //console.log(ticketChunk);
             if (ticketChunk[0].status === "error") {
+                console.log(ticketChunk)
                 if (ticketChunk[0].details.error === "DeviceNotRegistered") {
                     unregisterPushToken(messages[ntIndex].to).catch(err => console.error(err))
                 }
