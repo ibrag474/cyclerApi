@@ -21,7 +21,7 @@ exports.addToQueue = (rideId, file) => {
 
 async function upload(rideId, file) {
     let result = await new Promise(async (resolve, reject) => {
-        putObject(`${rideId}.png`, Buffer.from(file))
+        putObject(`ride\\map\\thumb\\${rideId}.png`, Buffer.from(file))
         .then(() => {
             resolve()
         })

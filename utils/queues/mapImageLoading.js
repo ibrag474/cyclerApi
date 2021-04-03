@@ -1,6 +1,6 @@
 const Queue = require('bull')
 const { getStaticMap } = require('../mapbox/mapbox')
-const awsS3Queue = require('./awsS3PutObject')
+const awsS3Queue = require('./awsS3PutObjectMapThumb')
 
 //Queue for map image of ride loading
 

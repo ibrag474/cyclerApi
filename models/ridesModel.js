@@ -50,7 +50,7 @@ exports.nearbyRides = async (data) => {
         db.runQueryAsync(query)
             .then(res => {
                 res.rows = res.rows.map(r => {
-                    r.mapImg = getObjectSignedUrl(`${r.id}.png`)
+                    r.mapImg = getObjectSignedUrl(`ride\\map\\thumb\\${r.id}.png`)
                     return r
                 })
                 resolve(res.rows)
@@ -76,7 +76,7 @@ exports.getRide = async (data) => {
         db.runQueryAsync(query)
             .then(res => {
                 if (res.rows[0].status == null) res.rows[0].status = 'n'
-                res.rows[0].mapImg = getObjectSignedUrl(`${res.rows[0].id}.png`)
+                res.rows[0].mapImg = getObjectSignedUrl(`ride\\map\\thumb\\${res.rows[0].id}.png`)
                 resolve(res.rows[0])
             })
             .catch(err => {
@@ -98,7 +98,7 @@ exports.getMyRides = async (data) => {
         db.runQueryAsync(query)
             .then(res => {
                 res.rows = res.rows.map(r => {
-                    r.mapImg = getObjectSignedUrl(`${r.id}.png`)
+                    r.mapImg = getObjectSignedUrl(`ride\\map\\thumb\\${r.id}.png`)
                     return r
                 })
                 resolve(res.rows)
