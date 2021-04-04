@@ -1,7 +1,7 @@
 const db = require('../utils/db/db')
 const { generateId } = require('../utils/genId')
 const MapImageLoading = require('../utils/queues/mapImageLoading')
-const { getObjectSignedUrl } = require('../utils/aws')
+const { getObjectSignedUrl, deleteObject } = require('../utils/aws')
 
 exports.nearbyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
@@ -182,6 +182,7 @@ exports.deleteRide = async (data) => {
         ]
         db.runTransactionsAsync(queries)
             .then(() => {
+                deleteObject(`ride\\map\\thumb\\${data.id}.png`)
                 resolve()
             })
             .catch(err => {

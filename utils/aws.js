@@ -29,6 +29,22 @@ exports.putObject = async (key, file) => {
   return result
 }
 
+exports.deleteObject = async (key) => {
+  let result = await new Promise((resolve, reject) => {
+    s3.deleteObject({
+      Bucket: BUCKET,
+      Key: key
+    })
+      .promise()
+      .then(res => {
+        resolve(res)
+      })
+      .catch(err => {
+        reject(err)
+      })
+  })
+}
+
 //add deleteObject
 
 exports.getObjectSignedUrl = (key) => {

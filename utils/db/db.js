@@ -5,7 +5,7 @@ const pool = new Pool({
   host: process.env.db_host,
   database: process.env.db_name,
   password: process.env.db_password,
-  port: process.env.db_port,
+  port: process.env.db_port
 })
 
 exports.runQueryAsync = async (query) => {
