@@ -81,7 +81,7 @@ exports.loginWithGoogle = async (idToken) => {
               const queries = [
                 {
                   text: "INSERT INTO users (id, name, surname, email, reg_date) VALUES($1, $2, $3, $4, NOW())",
-                  values: [newUserId, payload.given_name, data.family_name, payload.email]
+                  values: [newUserId, payload.given_name, payload.family_name, payload.email]
                 },
                 {
                   text: "INSERT INTO user_auth (user_id) VALUES($1)",

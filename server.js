@@ -25,10 +25,10 @@ passport.use(new FacebookTokenStrategy({
 }
 ))
 
-app.use('/auth', authRouter)
-app.use('/rides', accessMgr.checkToken, ridesRouter)
-app.use('/user', accessMgr.checkToken, userRouter)
-app.use('/notifications', accessMgr.checkToken, notificationsRouter)
+app.use('/api/auth', authRouter)
+app.use('/api/rides', accessMgr.checkToken, ridesRouter)
+app.use('/api/user', accessMgr.checkToken, userRouter)
+app.use('/api/notifications', accessMgr.checkToken, notificationsRouter)
 
 httpServer.listen({ port: process.env.port, host: process.env.host }, () => {
   console.log(`Cycler running on port ${process.env.port}`)
