@@ -4,12 +4,7 @@ const { putObject } = require("../aws")
 //Queue for map image of ride loading
 
 // 1. Initiating the Queue
-const awsS3Upload = new Queue('awsS3Upload', {
-    redis: {
-        host: 'redis',
-        port: 6379,
-    }
-})
+const awsS3Upload = new Queue('awsS3Upload')
 
 const options = {
     delay: 1000,
@@ -26,7 +21,7 @@ exports.addToQueue = (rideId, file) => {
 
 async function upload(rideId, file) {
     let result = await new Promise(async (resolve, reject) => {
-        putObject(`ride\\map\\thumb\\${rideId}.png`, Buffer.from(file))
+        putObject(`${process.env.map_thumb_obj_key}${rideId}.png`, Buffer.from(file))
         .then(() => {
             resolve()
         })
