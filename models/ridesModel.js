@@ -6,7 +6,7 @@ const { getObjectSignedUrl, deleteObject } = require('../utils/aws')
 exports.nearbyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
         const query = {
-            text: "SELECT id, user_id, avg_speed, distance, duration, group_type, bike_type, \
+            text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
             date, title, start_lat, start_lon, \
             CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
             FROM rides \
@@ -49,11 +49,23 @@ exports.nearbyRides = async (data) => {
 
         db.runQueryAsync(query)
             .then(res => {
-                res.rows = res.rows.map(r => {
-                    r.mapImg = getObjectSignedUrl(`ride\\map\\thumb\\${r.id}.png`)
-                    return r
+                const rideIds = res.rows.map(r => r.id)
+                db.runQueryWithValuesAsync(
+                    "SELECT ride_id, count(*) as number FROM ride_participants WHERE ride_id = ANY ($1) \
+                    GROUP BY ride_id",
+                    [rideIds]
+                )
+                .then(count => {
+                    res.rows = res.rows.map(r => {
+                        r.participants = count.rows.find(c => c.ride_id = r.id).number
+                        r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${r.id}.png`)
+                        return r
+                    })
+                    resolve(res.rows)
                 })
-                resolve(res.rows)
+                .catch(err => {
+                    reject(err)
+                })
             })
             .catch(err => {
                 reject(err)
@@ -76,7 +88,7 @@ exports.getRide = async (data) => {
         db.runQueryAsync(query)
             .then(res => {
                 if (res.rows[0].status == null) res.rows[0].status = 'n'
-                res.rows[0].mapImg = getObjectSignedUrl(`ride\\map\\thumb\\${res.rows[0].id}.png`)
+                res.rows[0].mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${res.rows[0].id}.png`)
                 resolve(res.rows[0])
             })
             .catch(err => {
@@ -98,7 +110,7 @@ exports.getMyRides = async (data) => {
         db.runQueryAsync(query)
             .then(res => {
                 res.rows = res.rows.map(r => {
-                    r.mapImg = getObjectSignedUrl(`ride\\map\\thumb\\${r.id}.png`)
+                    r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${r.id}.png`)
                     return r
                 })
                 resolve(res.rows)
@@ -117,7 +129,7 @@ exports.postRide = async (data) => {
             data.start_lat = data.trackpoints[0]
             data.start_lon = data.trackpoints[1]
         }
-        const newRideId = generateId() 
+        const newRideId = generateId()
         const query = {
             text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
                 bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date) \
@@ -143,10 +155,10 @@ exports.postRide = async (data) => {
 exports.editRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
         data.trackpoints = data.trackpoints.map(p => Number.parseFloat(p).toFixed(5))
-        if (data.start_lat == null || data.start_lon == null) {
-            data.start_lat = data.trackpoints[0]
-            data.start_lon = data.trackpoints[1]
-        }
+        //if (data.start_lat == null || data.start_lon == null) {
+        data.start_lat = data.trackpoints[0]
+        data.start_lon = data.trackpoints[1]
+        //}
         const query = {
             text: "UPDATE rides SET avg_speed=$3, distance=$4, duration=$5,\
                 group_type=$6, bike_type=$7, date=$8, title=$9, comment=$10, start_lat=$11, start_lon=$12, \
@@ -159,6 +171,7 @@ exports.editRide = async (data) => {
         }
         db.runQueryAsync(query)
             .then(() => {
+                MapImageLoading.addToQueue(data.id, data.trackpoints)
                 resolve()
             })
             .catch(err => {
@@ -182,7 +195,7 @@ exports.deleteRide = async (data) => {
         ]
         db.runTransactionsAsync(queries)
             .then(() => {
-                deleteObject(`ride\\map\\thumb\\${data.id}.png`)
+                deleteObject(`${process.env.map_thumb_obj_key}${rideId}.png`)
                 resolve()
             })
             .catch(err => {
