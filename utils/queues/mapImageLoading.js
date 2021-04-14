@@ -5,7 +5,12 @@ const awsS3Queue = require('./awsS3PutObjectMapThumb')
 //Queue for map image of ride loading
 
 // 1. Initiating the Queue
-const loadMapImage = new Queue('loadMapImage')
+const loadMapImage = new Queue('loadMapImage', {
+    redis: {
+        host: 'redis',
+        port: 6379,
+    }
+})
 
 const options = {
     delay: 1000,

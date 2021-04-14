@@ -4,7 +4,12 @@ const { putObject } = require("../aws")
 //Queue for map image of ride loading
 
 // 1. Initiating the Queue
-const awsS3Upload = new Queue('awsS3Upload')
+const awsS3Upload = new Queue('awsS3Upload', {
+    redis: {
+        host: 'redis',
+        port: 6379,
+    }
+})
 
 const options = {
     delay: 1000,
