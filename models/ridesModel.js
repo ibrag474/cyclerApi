@@ -55,20 +55,20 @@ exports.nearbyRides = async (data) => {
                     GROUP BY ride_id",
                     [rideIds]
                 )
-                .then(count => {
-                    res.rows = res.rows.map(r => {
-                        if (count.rows.find(c => c.ride_id == r.id) !== undefined)
-                            r.participants = count.rows.find(c => c.ride_id == r.id).number
-                        else
-                            r.participants = 0
-                        r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${r.id}.png`)
-                        return r
+                    .then(count => {
+                        res.rows = res.rows.map(r => {
+                            if (count.rows.find(c => c.ride_id == r.id) !== undefined)
+                                r.participants = count.rows.find(c => c.ride_id == r.id).number
+                            else
+                                r.participants = 0
+                            r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${r.id}.png`)
+                            return r
+                        })
+                        resolve(res.rows)
                     })
-                    resolve(res.rows)
-                })
-                .catch(err => {
-                    reject(err)
-                })
+                    .catch(err => {
+                        reject(err)
+                    })
             })
             .catch(err => {
                 reject(err)
@@ -79,20 +79,39 @@ exports.nearbyRides = async (data) => {
 
 exports.getRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
-        const query = {
-            text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
-            date, title, comment, start_lat, start_lon, trackpoints, ride_participants.status, \
-            CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
-            FROM rides \
-            LEFT JOIN ride_participants ON ride_participants.user_id = $4 AND ride_participants.ride_id = $3 \
-            WHERE id = $3",
-            values: [data.lat, data.lon, data.id, data.user.userid]
-        }
-        db.runQueryAsync(query)
-            .then(res => {
-                if (res.rows[0].status == null) res.rows[0].status = 'n'
-                res.rows[0].mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${res.rows[0].id}.png`)
-                resolve(res.rows[0])
+        const query = [
+            {
+                text: "SELECT rides.id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
+                    date, title, comment, start_lat, start_lon, trackpoints, ride_participants.status, \
+                    CONCAT(users.name, ' ', users.surname) AS author, \
+                    CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
+                    FROM rides \
+                    LEFT JOIN ride_participants ON ride_participants.user_id = $4 AND ride_participants.ride_id = $3 \
+                    LEFT JOIN users ON users.id = rides.user_id \
+                    WHERE rides.id = $3",
+                values: [data.lat, data.lon, data.id, data.user.userid]
+            },
+            {
+                text: "SELECT u.id, u.name, u.surname FROM ride_participants AS rp \
+                LEFT JOIN users AS u ON rp.user_id = u.id \
+                WHERE ride_id = $1",
+                values: [data.id]
+            }
+        ]
+        db.runQueryAsync(query[0])
+            .then(ride => {
+                if (ride.rows[0].status == null) ride.rows[0].status = 'n'
+                db.runQueryAsync(query[1])
+                    .then(rp => {
+                        ride.rows[0].participants = rp.rows
+                        ride.rows[0].mapImg = getObjectSignedUrl(
+                            `${process.env.map_thumb_obj_key}${ride.rows[0].id}.png`
+                        )
+                        resolve(ride.rows[0])
+                    })
+                    .catch(err => {
+                        reject(err)
+                    })
             })
             .catch(err => {
                 reject(err)
@@ -112,11 +131,26 @@ exports.getMyRides = async (data) => {
         }
         db.runQueryAsync(query)
             .then(res => {
-                res.rows = res.rows.map(r => {
-                    r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${r.id}.png`)
-                    return r
-                })
-                resolve(res.rows)
+                const rideIds = res.rows.map(r => r.id)
+                db.runQueryWithValuesAsync(
+                    "SELECT ride_id, count(*) as number FROM ride_participants WHERE ride_id = ANY ($1) \
+                    GROUP BY ride_id",
+                    [rideIds]
+                )
+                    .then(count => {
+                        res.rows = res.rows.map(r => {
+                            if (count.rows.find(c => c.ride_id == r.id) !== undefined)
+                                r.participants = count.rows.find(c => c.ride_id == r.id).number
+                            else
+                                r.participants = 0
+                            r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${r.id}.png`)
+                            return r
+                        })
+                        resolve(res.rows)
+                    })
+                    .catch(err => {
+                        reject(err)
+                    })
             })
             .catch(err => {
                 reject(err)
