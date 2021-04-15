@@ -57,8 +57,8 @@ exports.nearbyRides = async (data) => {
                 )
                 .then(count => {
                     res.rows = res.rows.map(r => {
-                        if (count.rows.find(c => c.ride_id = r.id) !== undefined)
-                            r.participants = count.rows.find(c => c.ride_id = r.id).number
+                        if (count.rows.find(c => c.ride_id == r.id) !== undefined)
+                            r.participants = count.rows.find(c => c.ride_id == r.id).number
                         else
                             r.participants = 0
                         r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${r.id}.png`)
