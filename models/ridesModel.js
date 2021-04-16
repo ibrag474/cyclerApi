@@ -232,7 +232,7 @@ exports.deleteRide = async (data) => {
         ]
         db.runTransactionsAsync(queries)
             .then(() => {
-                deleteObject(`${process.env.map_thumb_obj_key}${rideId}.png`)
+                deleteObject(`${process.env.map_thumb_obj_key}${data.id}.png`)
                 resolve()
             })
             .catch(err => {
