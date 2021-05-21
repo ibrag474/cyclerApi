@@ -159,12 +159,70 @@ exports.getMyRides = async (data) => {
     return result
 }
 
+exports.getMyStravaRides = async (user) => {
+    const { getStravaAthleteRoutes, refreshStravaToken } = require('../utils/strava')
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "SELECT access_token, refresh_token, expires_at, athlete_id FROM strava_tokens \
+            WHERE userid = $1",
+            [user.userid]
+        )
+            .then(token => {
+                function loadRides(access_token) {
+                    getStravaAthleteRoutes(token.rows[0].athlete_id, access_token)
+                    .then(response => {
+                        resolve(response)
+                        console.log(response)
+                    })
+                }
+                if (token.rowCount == 1) {
+                    if (Date.now() < token.rows[0].expires_at) {
+                        loadRides(token.rows[0].access_token)
+                    } else {
+                        refreshStravaToken(token.rows[0].refresh_token)
+                            .then(response => {
+                                db.runQueryWithValuesAsync(
+                                    "UPDATE strava_tokens SET access_token = $1, refresh_token = $2, expires_at = $3 \
+                                    WHERE userid = $4",
+                                    [response.access_token, response.refresh_token, (response.expires_at * 1000), user.userid]
+                                )
+                                .then(() => {
+                                    loadRides(response.access_token)
+                                })
+                                .catch(err => {
+                                    reject(err)
+                                })
+                            })
+                    }
+                } else {
+                    reject({code:"strvNotConn", msg: "Strava account is not connected"})
+                }
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
 exports.postRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
-        data.trackpoints = data.trackpoints.map(p => Number.parseFloat(p).toFixed(5))
+        let prevLatPoint = 0
+        let trackpoints = []
+        data.trackpoints.forEach((p, index) => {
+            if (index % 2 == 0) {
+                //PADARYTI kad mazintu tiksluma jeigu URL ilgis perzengia 8192 riba. 0.001+0.001 kol netilps
+                // kol URL nesutrumpes pakankamai
+                if (Math.abs(Number.parseFloat(p).toFixed(5) - prevLatPoint) > 0.001) {
+                    prevLatPoint = Number.parseFloat(p).toFixed(5)
+                    trackpoints.push(Number.parseFloat(p).toFixed(5))
+                    trackpoints.push(Number.parseFloat(data.trackpoints[index + 1]).toFixed(5))
+                }
+            }
+        })
         if (data.start_lat == null || data.start_lon == null) {
-            data.start_lat = data.trackpoints[0]
-            data.start_lon = data.trackpoints[1]
+            data.start_lat = trackpoints[0]
+            data.start_lon = trackpoints[1]
         }
         const newRideId = generateId()
         const query = {
@@ -174,12 +232,12 @@ exports.postRide = async (data) => {
             values: [
                 newRideId, data.user.userid, data.avg_speed, data.distance,
                 data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
-                data.title, data.comment, data.start_lat, data.start_lon, data.trackpoints
+                data.title, data.comment, data.start_lat, data.start_lon, trackpoints
             ]
         }
         db.runQueryAsync(query)
             .then(() => {
-                MapImageLoading.addToQueue(newRideId, data.trackpoints)
+                MapImageLoading.addToQueue(newRideId, trackpoints)
                 resolve()
             })
             .catch(err => {

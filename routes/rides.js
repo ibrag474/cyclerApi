@@ -6,6 +6,7 @@ const ridesController = require('../controllers/ridesController')
 router.get('/nearby', ridesController.nearbyRides)
 router.get('/ride', ridesController.getRide)
 router.get('/my', ridesController.getMyRides)
+router.get('/strava-my', ridesController.getMyStravaRides)
 router.get('/join', ridesController.joinRide)
 router.get('/leave', ridesController.leaveRide)
 

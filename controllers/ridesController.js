@@ -72,6 +72,32 @@ exports.getMyRides = (req, res) => {
     }
 }
 
+exports.getMyStravaRides = (req, res) => {
+    ridesModel.getMyStravaRides(req.user)
+        .then(rides => {
+            res.json({
+                rides: rides
+            })
+        })
+        .catch(err => {
+            if (err.code === "strvNotConn") {
+                res.status(400).json({
+                    "error": {
+                        "code": err.code,
+                        "message": err.msg,
+                    }
+                })
+            } else {
+                console.log(err)
+                res.status(400).json({
+                    "error": {
+                        "message": "Failed to load rides.",
+                    }
+                })
+            }
+        })
+}
+
 exports.postRide = (req, res) => {
     const json = req.body
     json.user = req.user
@@ -138,7 +164,7 @@ exports.deleteRide = (req, res) => {
     const json = req.query
     json.user = req.user
     const props = ["id"]
-    
+
     if (checkProperties(props, json)) {
         ridesModel.deleteRide(json)
             .then(() => {

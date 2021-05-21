@@ -8,6 +8,9 @@ exports.getStaticMap = async (trackpoints) => {
         for (let i = 0; i < trackpoints.length; i += 2)
             coords.push([trackpoints[i], trackpoints[i + 1]])
         const pol = encodeURIComponent(polyline.encode(coords))
+        console.log(`https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/path-5+f44-0.5(${pol})`
+        + `/auto/428x172?access_token=`
+        + process.env.mapbox_token)
         https.get(`https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/path-5+f44-0.5(${pol})`
             + `/auto/428x172?access_token=`
             + process.env.mapbox_token, (res) => {

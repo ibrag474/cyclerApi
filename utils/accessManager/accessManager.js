@@ -17,6 +17,10 @@ exports.checkToken = (req, res, next) => {
 			}
 		})
 	} else {
-		next()
+		res.status(401).json({
+			error: {
+				message: 'No token.'
+			}
+		})
 	}
 }
