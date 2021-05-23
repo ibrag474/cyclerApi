@@ -31,8 +31,22 @@ exports.refreshStravaToken = async (refresh_token) => {
 }
 
 exports.getStravaAthleteRoutes = async (athleteId, access_token) => {
+    //?page=&per_page=
     const response = await fetch(
         `${STRAVA_URL}/athletes/${athleteId}/routes`,
+        {
+            method: 'GET',
+            headers: {
+                Authorization: `Bearer ${access_token}`
+            }
+        }
+    )
+    return response.json()
+}
+
+exports.getStravaAthleteRoute = async (routeId, access_token) => {
+    const response = await fetch(
+        `${STRAVA_URL}/routes/${routeId}`,
         {
             method: 'GET',
             headers: {

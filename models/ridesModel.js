@@ -120,6 +120,51 @@ exports.getRide = async (data) => {
     return result
 }
 
+exports.getStravaRide = async (data) => {
+    const { getStravaAthleteRoute, refreshStravaToken } = require('../utils/strava')
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "SELECT access_token, refresh_token, expires_at, athlete_id FROM strava_tokens \
+            WHERE userid = $1",
+            [data.user.userid]
+        )
+            .then(token => {
+                function loadRide(access_token) {
+                    getStravaAthleteRoute(data.id, access_token)
+                        .then(response => {
+                            resolve(response)
+                        })
+                }
+                if (token.rowCount == 1) {
+                    if (Date.now() < token.rows[0].expires_at) {
+                        loadRide(token.rows[0].access_token)
+                    } else {
+                        refreshStravaToken(token.rows[0].refresh_token)
+                            .then(response => {
+                                db.runQueryWithValuesAsync(
+                                    "UPDATE strava_tokens SET access_token = $1, refresh_token = $2, expires_at = $3 \
+                                    WHERE userid = $4",
+                                    [response.access_token, response.refresh_token, (response.expires_at * 1000), data.user.userid]
+                                )
+                                    .then(() => {
+                                        loadRide(response.access_token)
+                                    })
+                                    .catch(err => {
+                                        reject(err)
+                                    })
+                            })
+                    }
+                } else {
+                    reject({ code: "strvNotConn", msg: "Strava account is not connected" })
+                }
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
 exports.getMyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
         const query = {
@@ -170,10 +215,9 @@ exports.getMyStravaRides = async (user) => {
             .then(token => {
                 function loadRides(access_token) {
                     getStravaAthleteRoutes(token.rows[0].athlete_id, access_token)
-                    .then(response => {
-                        resolve(response)
-                        console.log(response)
-                    })
+                        .then(response => {
+                            resolve(response)
+                        })
                 }
                 if (token.rowCount == 1) {
                     if (Date.now() < token.rows[0].expires_at) {
@@ -186,16 +230,16 @@ exports.getMyStravaRides = async (user) => {
                                     WHERE userid = $4",
                                     [response.access_token, response.refresh_token, (response.expires_at * 1000), user.userid]
                                 )
-                                .then(() => {
-                                    loadRides(response.access_token)
-                                })
-                                .catch(err => {
-                                    reject(err)
-                                })
+                                    .then(() => {
+                                        loadRides(response.access_token)
+                                    })
+                                    .catch(err => {
+                                        reject(err)
+                                    })
                             })
                     }
                 } else {
-                    reject({code:"strvNotConn", msg: "Strava account is not connected"})
+                    reject({ code: "strvNotConn", msg: "Strava account is not connected" })
                 }
             })
             .catch(err => {

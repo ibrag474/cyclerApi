@@ -39,7 +39,31 @@ exports.getRide = (req, res) => {
                 console.log(err)
                 res.status(400).json({
                     "error": {
-                        "message": "Failed to load rides.",
+                        "message": "Failed to load ride.",
+                    }
+                })
+            })
+    } else {
+        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+    }
+}
+
+exports.getStravaRide = (req, res) => {
+    const json = req.query
+    json.user = req.user
+    const props = ["id", "lat", "lon"]
+    if (checkProperties(props, json)) {
+        ridesModel.getStravaRide(json)
+            .then(ride => {
+                res.json({
+                    ride: ride
+                })
+            })
+            .catch(err => {
+                console.log(err)
+                res.status(400).json({
+                    "error": {
+                        "message": "Failed to load ride.",
                     }
                 })
             })
