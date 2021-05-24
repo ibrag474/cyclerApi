@@ -26,6 +26,7 @@
     "passport": "^0.4.1",
     "passport-facebook-token": "^4.0.0",
     "pg": "^8.5.1",
-    "socket.io": "^4.0.0"
+    "socket.io": "^4.0.0",
+    "xml-flow": "^1.0.4"
   }
 }

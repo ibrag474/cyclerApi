@@ -129,7 +129,7 @@ exports.postRide = (req, res) => {
         "lat", "lon", "user", "avg_speed", "distance",
         "duration", "group_type", "bike_type", "date",
         "title", "comment", "start_lat", "start_lon",
-        "trackpoints"
+        "trackpoints", "source"
     ]
     if (checkProperties(props, json)) {
         ridesModel.postRide(json)

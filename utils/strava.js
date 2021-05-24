@@ -5,10 +5,10 @@ const STRAVA_URL = "https://www.strava.com/api/v3"
 exports.getStravaToken = async (code) => {
     const response = await fetch(
         `${STRAVA_URL}/oauth/token`
-        +`?client_id=${process.env.strava_client_id}`
-        +`&client_secret=${process.env.strava_client_secret}`
-        +`&code=${code}`
-        +`&grant_type=authorization_code`,
+        + `?client_id=${process.env.strava_client_id}`
+        + `&client_secret=${process.env.strava_client_secret}`
+        + `&code=${code}`
+        + `&grant_type=authorization_code`,
         {
             method: 'POST',
         }
@@ -19,10 +19,10 @@ exports.getStravaToken = async (code) => {
 exports.refreshStravaToken = async (refresh_token) => {
     const response = await fetch(
         `${STRAVA_URL}/oauth/token`
-        +`?client_id=${process.env.strava_client_id}`
-        +`&client_secret=${process.env.strava_client_secret}`
-        +`&grant_type=refresh_token`
-        +`&refresh_token=${refresh_token}`,
+        + `?client_id=${process.env.strava_client_id}`
+        + `&client_secret=${process.env.strava_client_secret}`
+        + `&grant_type=refresh_token`
+        + `&refresh_token=${refresh_token}`,
         {
             method: 'POST',
         }
@@ -55,4 +55,32 @@ exports.getStravaAthleteRoute = async (routeId, access_token) => {
         }
     )
     return response.json()
+}
+
+exports.getStravaAthleteRouteGpx = async (routeId, access_token) => {
+    let result = await new Promise(async (resolve, reject) => {
+        const flow = require('xml-flow')
+        const response = await fetch(
+            `${STRAVA_URL}/routes/${routeId}/export_gpx`,
+            {
+                method: 'GET',
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                }
+            }
+        )
+        let xml = flow(response.body), trackpoints = [], rideName = "",
+            link = ""
+        xml.on('tag:trk', (meta) => {
+            rideName = meta.name
+            link = meta.link
+        })
+        xml.on('tag:trkpt', (trkpt) => {
+            trackpoints.push(parseFloat(trkpt["$attrs"].lat).toFixed(5), parseFloat(trkpt["$attrs"].lon).toFixed(5))
+        })
+        xml.on('end', () => {
+            resolve({ name: rideName, link: link,  trackpoints: trackpoints })
+        })
+    })
+    return result
 }

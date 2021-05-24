@@ -82,8 +82,8 @@ exports.getRide = async (data) => {
         const query = [
             {
                 text: "SELECT rides.id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
-                    date, title, comment, start_lat, start_lon, trackpoints, ride_participants.status, \
-                    CONCAT(users.name, ' ', users.surname) AS author, \
+                    date, title, comment, start_lat, start_lon, trackpoints, source, source_url, \
+                    ride_participants.status, CONCAT(users.name, ' ', users.surname) AS author, \
                     CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
                     FROM rides \
                     LEFT JOIN ride_participants ON ride_participants.user_id = $4 AND ride_participants.ride_id = $3 \
@@ -121,7 +121,7 @@ exports.getRide = async (data) => {
 }
 
 exports.getStravaRide = async (data) => {
-    const { getStravaAthleteRoute, refreshStravaToken } = require('../utils/strava')
+    const { getStravaAthleteRouteGpx, refreshStravaToken } = require('../utils/strava')
     let result = await new Promise((resolve, reject) => {
         db.runQueryWithValuesAsync(
             "SELECT access_token, refresh_token, expires_at, athlete_id FROM strava_tokens \
@@ -130,7 +130,7 @@ exports.getStravaRide = async (data) => {
         )
             .then(token => {
                 function loadRide(access_token) {
-                    getStravaAthleteRoute(data.id, access_token)
+                    getStravaAthleteRouteGpx(data.id, access_token)
                         .then(response => {
                             resolve(response)
                         })
@@ -271,12 +271,12 @@ exports.postRide = async (data) => {
         const newRideId = generateId()
         const query = {
             text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
-                bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date) \
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW())",
+                bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date, source, source_url) \
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW(), $14, $15)",
             values: [
                 newRideId, data.user.userid, data.avg_speed, data.distance,
                 data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
-                data.title, data.comment, data.start_lat, data.start_lon, trackpoints
+                data.title, data.comment, data.start_lat, data.start_lon, trackpoints, data.source, data.source_url
             ]
         }
         db.runQueryAsync(query)
