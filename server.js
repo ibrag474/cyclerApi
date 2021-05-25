@@ -25,6 +25,10 @@ passport.use(new FacebookTokenStrategy({
 }
 ))
 
+app.get('/', function (req, res) {
+  res.sendFile('deepLink.html', { root: __dirname });
+});
+
 app.use('/auth', authRouter)
 app.use('/rides', accessMgr.checkToken, ridesRouter)
 app.use('/user', accessMgr.checkToken, userRouter)

@@ -67,8 +67,9 @@ exports.getRide = async (data) => {
         const query = [
             {
                 text: "SELECT rides.id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
-                    date, title, comment, start_lat, start_lon, trackpoints, source, source_url, \
+                    date, title, comment, start_lat, start_lon, trackpoints, source, source_url, visibility, \
                     participant_limit, ride_participants.status, CONCAT(users.name, ' ', users.surname) AS author, \
+                    watts_kg, \
                     CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
                     FROM rides \
                     LEFT JOIN ride_participants ON ride_participants.user_id = $4 AND ride_participants.ride_id = $3 \

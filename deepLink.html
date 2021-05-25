@@ -1,0 +1,14 @@
+<html>
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+    <body>
+        <script>
+            const urlParams = new URLSearchParams(new URL(window.location.href).search)
+            const page = urlParams.get('page')
+            const id = urlParams.get('id')
+            document.body.innerHTML += '<a href="cyqler://app/' + page + '/' + id + '">Open app</a>'
+            window.location = 'cyqler://app/' + page + '/' + id
+        </script>
+    </body>
+</html>
