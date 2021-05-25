@@ -7,10 +7,11 @@ exports.nearbyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
         const query = {
             text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
-            date, title, start_lat, start_lon, \
+            date, title, start_lat, start_lon, participant_limit, COUNT(ride_participants.status) AS participants, \
             CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
-            FROM rides \
-            WHERE CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) <= $3",
+            FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = id \
+            WHERE CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) <= $3 \
+            AND visibility = 'a'",
             values: [data.lat, data.lon, data.from_me]
         }
 
@@ -38,37 +39,21 @@ exports.nearbyRides = async (data) => {
             query.text += ` AND extract(hour from date) BETWEEN $${query.values.length + 1} AND $${query.values.length + 2}`
             query.values.push(data.time_min, data.time_max)
         }
-        if (data.hasOwnProperty("myRideOnly")) {
+        /*if (data.hasOwnProperty("visibility")) {
+            query.text += ` AND visibility = $${query.values.length + 1} `
+            query.values.push(data.visibility)
+        }*/
 
-        }
-        if (data.hasOwnProperty("friendRide")) {
-
-        }
-
-        query.text += "ORDER BY from_me ASC"
+        query.text += "GROUP BY (id, ride_participants.ride_id) \
+            HAVING COUNT(ride_participants.status) < participant_limit ORDER BY from_me ASC"
 
         db.runQueryAsync(query)
             .then(res => {
-                const rideIds = res.rows.map(r => r.id)
-                db.runQueryWithValuesAsync(
-                    "SELECT ride_id, count(*) as number FROM ride_participants WHERE ride_id = ANY ($1) \
-                    GROUP BY ride_id",
-                    [rideIds]
-                )
-                    .then(count => {
-                        res.rows = res.rows.map(r => {
-                            if (count.rows.find(c => c.ride_id == r.id) !== undefined)
-                                r.participants = count.rows.find(c => c.ride_id == r.id).number
-                            else
-                                r.participants = 0
-                            r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${r.id}.png`)
-                            return r
-                        })
-                        resolve(res.rows)
-                    })
-                    .catch(err => {
-                        reject(err)
-                    })
+                res.rows = res.rows.map(r => {
+                    r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${r.id}.png`)
+                    return r
+                })
+                resolve(res.rows)
             })
             .catch(err => {
                 reject(err)
@@ -83,7 +68,7 @@ exports.getRide = async (data) => {
             {
                 text: "SELECT rides.id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
                     date, title, comment, start_lat, start_lon, trackpoints, source, source_url, \
-                    ride_participants.status, CONCAT(users.name, ' ', users.surname) AS author, \
+                    participant_limit, ride_participants.status, CONCAT(users.name, ' ', users.surname) AS author, \
                     CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
                     FROM rides \
                     LEFT JOIN ride_participants ON ride_participants.user_id = $4 AND ride_participants.ride_id = $3 \
@@ -271,12 +256,14 @@ exports.postRide = async (data) => {
         const newRideId = generateId()
         const query = {
             text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
-                bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date, source, source_url) \
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW(), $14, $15)",
+                bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date, source, source_url, \
+                watts_kg, visibility, participant_limit) \
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW(), $14, $15, $16, $17, $18)",
             values: [
                 newRideId, data.user.userid, data.avg_speed, data.distance,
                 data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
-                data.title, data.comment, data.start_lat, data.start_lon, trackpoints, data.source, data.source_url
+                data.title, data.comment, data.start_lat, data.start_lon, trackpoints, data.source,
+                data.source_url, data.watts_kg, data.visibility, data.participant_limit
             ]
         }
         db.runQueryAsync(query)
@@ -294,18 +281,18 @@ exports.postRide = async (data) => {
 exports.editRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
         data.trackpoints = data.trackpoints.map(p => Number.parseFloat(p).toFixed(5))
-        //if (data.start_lat == null || data.start_lon == null) {
         data.start_lat = data.trackpoints[0]
         data.start_lon = data.trackpoints[1]
-        //}
         const query = {
             text: "UPDATE rides SET avg_speed=$3, distance=$4, duration=$5,\
                 group_type=$6, bike_type=$7, date=$8, title=$9, comment=$10, start_lat=$11, start_lon=$12, \
-                trackpoints=$13 WHERE id = $1 AND user_id = $2",
+                trackpoints=$13, source=$14, source_url=$15, watts_kg=$16, participant_limit=$17 \
+                WHERE id = $1 AND user_id = $2",
             values: [
                 data.id, data.user.userid, data.avg_speed, data.distance,
                 data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
-                data.title, data.comment, data.start_lat, data.start_lon, data.trackpoints
+                data.title, data.comment, data.start_lat, data.start_lon, data.trackpoints,
+                data.source, data.source_url, data.watts_kg, data.participant_limit
             ]
         }
         db.runQueryAsync(query)
@@ -347,21 +334,29 @@ exports.deleteRide = async (data) => {
 exports.joinRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
         db.runQueryWithValuesAsync(
-            "SELECT user_id FROM rides WHERE id = $1",
+            "SELECT r.user_id, r.participant_limit, COUNT(rp.status) AS participants FROM rides AS r \
+            LEFT JOIN ride_participants AS rp ON rp.ride_id = r.id \
+            WHERE r.id = $1 GROUP BY (r.id, rp.ride_id)",
             [data.id]
         )
             .then(res => {
-                if (res.rowCount == 1 && res.rows[0].user_id !== data.user.userid) {
-                    db.runQueryWithValuesAsync(
-                        "INSERT INTO ride_participants (user_id, ride_id, status) VALUES ($1, $2, $3)",
-                        [data.user.userid, data.id, 'p']
-                    )
-                        .then(() => {
-                            resolve()
-                        })
-                        .catch(err => {
-                            reject(err)
-                        })
+                console.log(res.rows)
+                if (res.rowCount == 1 
+                    && res.rows[0].user_id !== data.user.userid) {
+                    if (res.rows[0].participant_limit > res.rows[0].participants) {
+                        db.runQueryWithValuesAsync(
+                            "INSERT INTO ride_participants (user_id, ride_id, status) VALUES ($1, $2, $3)",
+                            [data.user.userid, data.id, 'p']
+                        )
+                            .then(() => {
+                                resolve()
+                            })
+                            .catch(err => {
+                                reject(err)
+                            })
+                    } else {
+                        reject({code: "userLimit", message: "Participant limit reached!"})
+                    }
                 } else {
                     reject()
                 }

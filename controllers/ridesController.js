@@ -226,11 +226,19 @@ exports.joinRide = (req, res) => {
             })
             .catch(err => {
                 console.log(err)
-                res.status(400).json({
-                    "error": {
-                        "message": "Failed to join ride.",
-                    }
-                })
+                if (err.code == "userLimit") {
+                    res.status(400).json({
+                        "error": {
+                            "message": err.message,
+                        }
+                    })
+                } else {
+                    res.status(400).json({
+                        "error": {
+                            "message": "Failed to join ride.",
+                        }
+                    })
+                }
             })
     } else {
         res.status(400).json({ error: { message: "Trūksta parametrų" } })
