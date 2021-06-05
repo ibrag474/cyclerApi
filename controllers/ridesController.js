@@ -202,7 +202,7 @@ exports.deleteRide = (req, res) => {
                 console.log(err)
                 res.status(400).json({
                     "error": {
-                        "message": "Failed to load rides.",
+                        "message": "Failed to delete ride.",
                     }
                 })
             })

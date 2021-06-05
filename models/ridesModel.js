@@ -39,6 +39,10 @@ exports.nearbyRides = async (data) => {
             query.text += ` AND extract(hour from date) BETWEEN $${query.values.length + 1} AND $${query.values.length + 2}`
             query.values.push(data.time_min, data.time_max)
         }
+        if (data.hasOwnProperty("watts_kg")) {
+            query.text += ` AND watts_kg <= $${query.values.length + 1} `
+            query.values.push(data.watts_kg)
+        }
         /*if (data.hasOwnProperty("visibility")) {
             query.text += ` AND visibility = $${query.values.length + 1} `
             query.values.push(data.visibility)
@@ -153,35 +157,33 @@ exports.getStravaRide = async (data) => {
 
 exports.getMyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
-        const query = {
-            text: "SELECT id, user_id, avg_speed, distance, duration, group_type, bike_type, \
-            date, title, comment, start_lat, start_lon, \
-            CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
-            FROM rides WHERE user_id = $3",
-            values: [data.lat, data.lon, data.user.userid]
-        }
-        db.runQueryAsync(query)
+        const query = [
+            {
+                text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
+                date, title, comment, start_lat, start_lon, COUNT(ride_participants.status) AS participants, \
+                CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
+                FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = id \
+                WHERE rides.user_id = $3 OR id IN (SELECT ride_id FROM ride_participants WHERE user_id = $3) \
+                GROUP BY (id, ride_participants.ride_id)",
+                values: [data.lat, data.lon, data.user.userid]
+            },
+            /*{
+                text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
+                date, title, comment, start_lat, start_lon, COUNT(ride_participants.status) AS participants, \
+                CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
+                FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = id \
+                WHERE id IN (SELECT ride_id FROM ride_participants WHERE user_id = $1) \
+                GROUP BY (id, ride_participants.ride_id)",
+                values: [data.user.userid]
+            },*/
+        ]
+        db.runQueryAsync(query[0])
             .then(res => {
-                const rideIds = res.rows.map(r => r.id)
-                db.runQueryWithValuesAsync(
-                    "SELECT ride_id, count(*) as number FROM ride_participants WHERE ride_id = ANY ($1) \
-                    GROUP BY ride_id",
-                    [rideIds]
-                )
-                    .then(count => {
-                        res.rows = res.rows.map(r => {
-                            if (count.rows.find(c => c.ride_id == r.id) !== undefined)
-                                r.participants = count.rows.find(c => c.ride_id == r.id).number
-                            else
-                                r.participants = 0
-                            r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${r.id}.png`)
-                            return r
-                        })
-                        resolve(res.rows)
-                    })
-                    .catch(err => {
-                        reject(err)
-                    })
+                res.rows = res.rows.map(r => {
+                    r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${r.id}.png`)
+                    return r
+                })
+                resolve(res.rows)
             })
             .catch(err => {
                 reject(err)
@@ -297,9 +299,14 @@ exports.editRide = async (data) => {
             ]
         }
         db.runQueryAsync(query)
-            .then(() => {
-                MapImageLoading.addToQueue(data.id, data.trackpoints)
-                resolve()
+            .then(({ rowCount }) => {
+                if (rowCount == 1) {
+                    MapImageLoading.addToQueue(data.id, data.trackpoints)
+                    resolve()
+                } else {
+                    reject("editRide: UPDATE rowCount = 0")
+                }
+                
             })
             .catch(err => {
                 reject(err)
@@ -321,9 +328,13 @@ exports.deleteRide = async (data) => {
             }
         ]
         db.runTransactionsAsync(queries)
-            .then(() => {
-                deleteObject(`${process.env.map_thumb_obj_key}${data.id}.png`)
-                resolve()
+            .then(rows => {
+                if (rows[0].rowCount == 1) {
+                    deleteObject(`${process.env.map_thumb_obj_key}${data.id}.png`)
+                    resolve()
+                } else {
+                    reject("deleteRide: DELETE rowCount = 0")
+                }
             })
             .catch(err => {
                 reject(err)
@@ -341,8 +352,7 @@ exports.joinRide = async (data) => {
             [data.id]
         )
             .then(res => {
-                console.log(res.rows)
-                if (res.rowCount == 1 
+                if (res.rowCount == 1
                     && res.rows[0].user_id !== data.user.userid) {
                     if (res.rows[0].participant_limit > res.rows[0].participants) {
                         db.runQueryWithValuesAsync(
@@ -356,10 +366,10 @@ exports.joinRide = async (data) => {
                                 reject(err)
                             })
                     } else {
-                        reject({code: "userLimit", message: "Participant limit reached!"})
+                        reject({ code: "userLimit", message: "Participant limit reached!" })
                     }
                 } else {
-                    reject()
+                    reject({ code: "creatorJoin", message: "Creator cannot become participant!" })
                 }
             })
             .catch(err => {
