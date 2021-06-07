@@ -1,3 +1,5 @@
+const { simplifyMapBoxFormat } = require('./simplifyPolyline')
+
 function py2_round(value) {
     // Google's polyline algorithm uses the same rounding strategy as Python 2, which is different from JS for negative values
     return Math.floor(Math.abs(value) + 0.5) * (value >= 0 ? 1 : -1);
@@ -20,9 +22,8 @@ function encode(current, previous, factor) {
     return output;
 }
 
-exports.encode = (coordinates, precision) => {
-    if (!coordinates.length) { return ''; }
-
+exports.encodePoints = (coordinates, precision) => {
+    if (!coordinates.length) return '';
     var factor = Math.pow(10, Number.isInteger(precision) ? precision : 5),
         output = encode(coordinates[0][0], 0, factor) + encode(coordinates[0][1], 0, factor);
 
@@ -31,6 +32,9 @@ exports.encode = (coordinates, precision) => {
         output += encode(a[0], b[0], factor);
         output += encode(a[1], b[1], factor);
     }
-
-    return output;
+    if (output.length <= 7900) {
+        return output;
+    } else {
+        return this.encodePoints(simplifyMapBoxFormat(coordinates))
+    }
 };

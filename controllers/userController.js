@@ -1,5 +1,32 @@
+const { user } = require('pg/lib/defaults')
 const userModel = require('../models/userModel')
 const { checkProperties } = require('../utils/checkProperties')
+
+
+exports.connectToStrava = (req, res) => {
+    const json = req.body
+    json.user = req.user
+    const props = ["code", "scope"]
+    if (checkProperties(props, json)) {
+        userModel.connectToStrava(json)
+            .then(() => {
+                res.json({
+                    success: {
+                        message: "Connected."
+                    }
+                })
+            })
+            .catch(err => {
+                res.status(400).json({
+                    error: {
+                        message: err
+                    }
+                })
+            })
+    } else {
+        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+    }
+}
 
 exports.getPreferences = (req, res) => {
     userModel.getPreferences(req.user)

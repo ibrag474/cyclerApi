@@ -32,14 +32,15 @@ exports.runTransactionsAsync = async (queryArray) => {
   let result = await new Promise((resolve, reject) => {
     (async () => {
       const client = await pool.connect()
-  
+      let results = []
       try {
         await client.query('BEGIN')
         for (let i = 0; i < queryArray.length; i++) {
-          await client.query(queryArray[i])
+          const res = await client.query(queryArray[i])
+          results.push(res)
         }
         await client.query('COMMIT')
-        resolve(null)
+        resolve(results)
       } catch (e) {
         await client.query('ROLLBACK')
         reject(e.stack)

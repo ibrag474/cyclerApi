@@ -21,10 +21,13 @@
     "express": "^4.17.1",
     "google-auth-library": "^7.0.2",
     "jsonwebtoken": "^8.5.1",
+    "node-fetch": "^2.6.1",
     "nodemon": "^2.0.7",
     "passport": "^0.4.1",
     "passport-facebook-token": "^4.0.0",
     "pg": "^8.5.1",
-    "socket.io": "^4.0.0"
+    "simplify-js": "^1.2.4",
+    "socket.io": "^4.0.0",
+    "xml-flow": "^1.0.4"
   }
 }

@@ -35,3 +35,31 @@ exports.updatePreferences = async (data) => {
     })
     return result
 }
+
+exports.connectToStrava = async (data) => {
+    const { getStravaToken } = require('../utils/strava')
+    let result = await new Promise((resolve, reject) => {
+        if (data.scope === "read,read_all") {
+            getStravaToken(data.code)
+                .then(response => {
+                    const expiresAt = response.expires_at * 1000
+                    const query = {
+                        text: "INSERT INTO strava_tokens (userid, access_token, refresh_token, athlete_id, expires_at) \
+                        VALUES ($1, $2, $3, $4, $5)",
+                        values: [data.user.userid, response.access_token, response.refresh_token, response.athlete.id, expiresAt]
+                    }
+                    db.runQueryAsync(query)
+                        .then(res => {
+                            resolve()
+                        })
+                        .catch(err => {
+                            console.log(err)
+                            reject(err)
+                        })
+                })
+        } else {
+            reject("Insufficient rights granted.")
+        }
+    })
+    return result
+}
