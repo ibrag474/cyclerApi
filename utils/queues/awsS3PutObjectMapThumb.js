@@ -8,7 +8,7 @@ const awsS3Upload = new Queue('awsS3Upload')
 
 const options = {
     delay: 1000,
-    attempts: 10
+    attempts: 3
 }
 
 exports.addToQueue = (rideId, file) => {

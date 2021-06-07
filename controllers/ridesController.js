@@ -159,8 +159,7 @@ exports.editRide = (req, res) => {
     const props = [
         "lat", "lon", "user", "avg_speed", "distance",
         "duration", "group_type", "bike_type", "date",
-        "title", "comment", "start_lat", "start_lon",
-        "trackpoints"
+        "title", "comment", "start_lat", "start_lon"
     ]
     if (checkProperties(props, json)) {
         ridesModel.editRide(json)

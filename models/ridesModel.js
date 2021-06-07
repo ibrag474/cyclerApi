@@ -258,7 +258,6 @@ exports.postRide = async (data) => {
         }
         db.runQueryAsync(query)
             .then(() => {
-                console.log(trackpoints)
                 MapImageLoading.addToQueue(newRideId, trackpoints)
                 resolve()
             })
@@ -271,25 +270,21 @@ exports.postRide = async (data) => {
 
 exports.editRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
-        data.trackpoints = data.trackpoints.map(p => Number.parseFloat(p).toFixed(5))
-        data.start_lat = data.trackpoints[0]
-        data.start_lon = data.trackpoints[1]
         const query = {
             text: "UPDATE rides SET avg_speed=$3, distance=$4, duration=$5,\
                 group_type=$6, bike_type=$7, date=$8, title=$9, comment=$10, start_lat=$11, start_lon=$12, \
-                trackpoints=$13, source=$14, source_url=$15, watts_kg=$16, participant_limit=$17 \
+                source=$13, source_url=$14, watts_kg=$15, participant_limit=$16 \
                 WHERE id = $1 AND user_id = $2",
             values: [
                 data.id, data.user.userid, data.avg_speed, data.distance,
                 data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
-                data.title, data.comment, data.start_lat, data.start_lon, data.trackpoints,
+                data.title, data.comment, data.start_lat, data.start_lon,
                 data.source, data.source_url, data.watts_kg, data.participant_limit
             ]
         }
         db.runQueryAsync(query)
             .then(({ rowCount }) => {
                 if (rowCount == 1) {
-                    MapImageLoading.addToQueue(data.id, data.trackpoints)
                     resolve()
                 } else {
                     reject("editRide: UPDATE rowCount = 0")

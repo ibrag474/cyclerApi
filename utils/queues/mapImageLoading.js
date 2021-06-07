@@ -9,7 +9,7 @@ const loadMapImage = new Queue('loadMapImage')
 
 const options = {
     delay: 1000,
-    attempts: 10
+    attempts: 3
 }
 
 exports.addToQueue = (rideId, trackpoints) => {
