@@ -239,23 +239,10 @@ exports.getMyStravaRides = async (user) => {
 
 exports.postRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
-        let prevLatPoint = 0
         let trackpoints = []
-        data.trackpoints.forEach((p, index) => {
-            if (index % 2 == 0) {
-                //PADARYTI kad mazintu tiksluma jeigu URL ilgis perzengia 8192 riba. 0.001+0.001 kol netilps
-                // kol URL nesutrumpes pakankamai
-                if (Math.abs(Number.parseFloat(p).toFixed(5) - prevLatPoint) > 0.001) {
-                    prevLatPoint = Number.parseFloat(p).toFixed(5)
-                    trackpoints.push(Number.parseFloat(p).toFixed(5))
-                    trackpoints.push(Number.parseFloat(data.trackpoints[index + 1]).toFixed(5))
-                }
-            }
-        })
-        if (data.start_lat == null || data.start_lon == null) {
-            data.start_lat = trackpoints[0]
-            data.start_lon = trackpoints[1]
-        }
+        trackpoints = data.trackpoints.map(p => Number.parseFloat(p).toFixed(5))
+        data.start_lat = trackpoints[0]
+        data.start_lon = trackpoints[1]
         const newRideId = generateId()
         const query = {
             text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
@@ -271,6 +258,7 @@ exports.postRide = async (data) => {
         }
         db.runQueryAsync(query)
             .then(() => {
+                console.log(trackpoints)
                 MapImageLoading.addToQueue(newRideId, trackpoints)
                 resolve()
             })
