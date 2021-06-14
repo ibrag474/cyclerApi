@@ -41,7 +41,7 @@ exports.getStravaAthleteRoutes = async (athleteId, access_token) => {
             }
         }
     )
-    return response.json()
+    return {status: response.status, response: response.json()}
 }
 
 exports.getStravaAthleteRoute = async (routeId, access_token) => {

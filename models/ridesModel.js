@@ -201,10 +201,28 @@ exports.getMyStravaRides = async (user) => {
             [user.userid]
         )
             .then(token => {
+                function deleteStravaToken() {
+                    db.runQueryWithValuesAsync(
+                        "DELETE FROM strava_tokens WHERE userid = $1",
+                        [user.userid]
+                    ).then(rows => {
+                        if (rows.rowCount == 1)
+                            reject({ code: "strvNotConn", msg: "Strava authorization is revoked" })
+                        else
+                            reject("Failed to delete strava token")
+                    })
+                        .catch(err => {
+                            reject(err)
+                        })
+                }
                 function loadRides(access_token) {
                     getStravaAthleteRoutes(token.rows[0].athlete_id, access_token)
                         .then(response => {
-                            resolve(response)
+                            if (response.status !== 401) {
+                                resolve(response.response)
+                            } else {
+                                deleteStravaToken()
+                            }
                         })
                 }
                 if (token.rowCount == 1) {
@@ -289,7 +307,7 @@ exports.editRide = async (data) => {
                 } else {
                     reject("editRide: UPDATE rowCount = 0")
                 }
-                
+
             })
             .catch(err => {
                 reject(err)
