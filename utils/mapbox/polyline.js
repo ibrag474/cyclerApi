@@ -32,7 +32,7 @@ exports.encodePoints = (coordinates, precision) => {
         output += encode(a[0], b[0], factor);
         output += encode(a[1], b[1], factor);
     }
-    if (output.length <= 7900) {
+    if (output.length <= 7500) {
         return output;
     } else {
         return this.encodePoints(simplifyMapBoxFormat(coordinates))

@@ -27,13 +27,15 @@ exports.addToQueue = (rideId, trackpoints) => {
 
 async function loadNSave(rideId, trackpoints) {
     let result = await new Promise(async (resolve, reject) => {
-        let img = await getStaticMap(trackpoints)
+        getStaticMap(trackpoints)
+            .then(img => {
+                awsS3Queue.addToQueue(rideId, img)
+                resolve()
+            })
             .catch(e => {
                 console.error(e)
                 reject(e)
-            })
-        awsS3Queue.addToQueue(rideId, img)
-        resolve()
+            })        
     })
     return result
 }
