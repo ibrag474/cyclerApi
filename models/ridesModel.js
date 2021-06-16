@@ -39,9 +39,9 @@ exports.nearbyRides = async (data) => {
             query.text += ` AND extract(hour from date) BETWEEN $${query.values.length + 1} AND $${query.values.length + 2}`
             query.values.push(data.time_min, data.time_max)
         }
-        if (data.hasOwnProperty("watts_kg")) {
-            query.text += ` AND watts_kg <= $${query.values.length + 1} `
-            query.values.push(data.watts_kg)
+        if (data.hasOwnProperty("watts_kg_min") && data.hasOwnProperty("watts_kg_max")) {
+            query.text += ` AND watts_kg BETWEEN $${query.values.length + 1} AND $${query.values.length + 2}`
+            query.values.push(data.watts_kg_min, data.watts_kg_max)
         }
         /*if (data.hasOwnProperty("visibility")) {
             query.text += ` AND visibility = $${query.values.length + 1} `
