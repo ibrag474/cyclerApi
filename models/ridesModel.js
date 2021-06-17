@@ -157,27 +157,16 @@ exports.getStravaRide = async (data) => {
 
 exports.getMyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
-        const query = [
-            {
-                text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
+        const query = {
+            text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
                 date, title, comment, start_lat, start_lon, COUNT(ride_participants.status) AS participants, \
                 CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
                 FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = id \
                 WHERE rides.user_id = $3 OR id IN (SELECT ride_id FROM ride_participants WHERE user_id = $3) \
                 GROUP BY (id, ride_participants.ride_id)",
-                values: [data.lat, data.lon, data.user.userid]
-            },
-            /*{
-                text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
-                date, title, comment, start_lat, start_lon, COUNT(ride_participants.status) AS participants, \
-                CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
-                FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = id \
-                WHERE id IN (SELECT ride_id FROM ride_participants WHERE user_id = $1) \
-                GROUP BY (id, ride_participants.ride_id)",
-                values: [data.user.userid]
-            },*/
-        ]
-        db.runQueryAsync(query[0])
+            values: [data.lat, data.lon, data.user.userid]
+        }
+        db.runQueryAsync(query)
             .then(res => {
                 res.rows = res.rows.map(r => {
                     r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${r.id}.png`)
