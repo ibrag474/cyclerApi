@@ -91,6 +91,7 @@ exports.getRide = async (data) => {
         db.runQueryAsync(query[0])
             .then(ride => {
                 if (ride.rows[0].status == null) ride.rows[0].status = 'n'
+                if (ride.rows[0].user_id === data.user.userid) ride.rows[0].editable = true
                 db.runQueryAsync(query[1])
                     .then(rp => {
                         ride.rows[0].participants = rp.rows
@@ -251,19 +252,26 @@ exports.postRide = async (data) => {
         data.start_lat = trackpoints[0]
         data.start_lon = trackpoints[1]
         const newRideId = generateId()
-        const query = {
-            text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
+        const queries = [
+            {
+                text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
                 bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date, source, source_url, \
                 watts_kg, visibility, participant_limit) \
                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW(), $14, $15, $16, $17, $18)",
-            values: [
-                newRideId, data.user.userid, data.avg_speed, data.distance,
-                data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
-                data.title, data.comment, data.start_lat, data.start_lon, trackpoints, data.source,
-                data.source_url, data.watts_kg, data.visibility, data.participant_limit
-            ]
-        }
-        db.runQueryAsync(query)
+                values: [
+                    newRideId, data.user.userid, data.avg_speed, data.distance,
+                    data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
+                    data.title, data.comment, data.start_lat, data.start_lon, trackpoints, data.source,
+                    data.source_url, data.watts_kg, data.visibility, data.participant_limit
+                ]
+            },
+            {
+                text: "INSERT INTO ride_participants (user_id, ride_id, status) \
+                    VALUES ($1, $2, $3)",
+                values: [data.user.userid, newRideId, 'p']
+            }
+        ]
+        db.runTransactionsAsync(queries)
             .then(() => {
                 MapImageLoading.addToQueue(newRideId, trackpoints)
                 resolve()
@@ -342,8 +350,7 @@ exports.joinRide = async (data) => {
             [data.id]
         )
             .then(res => {
-                if (res.rowCount == 1
-                    && res.rows[0].user_id !== data.user.userid) {
+                if (res.rowCount == 1) {
                     if (res.rows[0].participant_limit > res.rows[0].participants) {
                         db.runQueryWithValuesAsync(
                             "INSERT INTO ride_participants (user_id, ride_id, status) VALUES ($1, $2, $3)",
@@ -359,7 +366,7 @@ exports.joinRide = async (data) => {
                         reject({ code: "userLimit", message: "Participant limit reached!" })
                     }
                 } else {
-                    reject({ code: "creatorJoin", message: "Creator cannot become participant!" })
+                    reject(err)
                 }
             })
             .catch(err => {

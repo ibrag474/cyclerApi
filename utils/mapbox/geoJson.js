@@ -1,10 +1,7 @@
 const simplify = require('simplify-geojson')
 
-exports.createGeoJson = (trackpoints) => {
-    let precision = 0.0001
-    if (trackpoints.length > 4700) {
-        precision = 0.001
-    }
+exports.createGeoJson = (trackpoints, precision) => {
+    let simpPrecision = precision
     let geoJson = {
         type: "FeatureCollection",
         features: [
@@ -42,5 +39,10 @@ exports.createGeoJson = (trackpoints) => {
             parseFloat(trackpoints[i][0])
         ])
     }
-    return simplify(geoJson, precision)
+    let simplified = simplify(geoJson, precision)
+    while (JSON.stringify(simplified).length > 6500) {
+        simpPrecision *= 10
+        simplified = simplify(geoJson, simpPrecision)
+    }    
+    return simplified
 }
