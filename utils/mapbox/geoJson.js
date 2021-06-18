@@ -18,7 +18,7 @@ exports.createGeoJson = (trackpoints, precision) => {
             {
                 type: "Feature",
                 properties: {
-                    "marker-size": "s",
+                    "marker-size": "small",
                     "marker-symbol": "s",
                     "marker-color": "#0f0"
                 },
