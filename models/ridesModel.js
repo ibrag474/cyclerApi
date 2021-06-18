@@ -8,11 +8,12 @@ exports.nearbyRides = async (data) => {
         const query = {
             text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
             date, title, start_lat, start_lon, participant_limit, COUNT(ride_participants.status) AS participants, \
+            (SELECT 1 AS member FROM ride_participants WHERE user_id = $4 AND ride_id = rides.id), \
             CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
             FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = id \
             WHERE CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) <= $3 \
             AND visibility = 'a'",
-            values: [data.lat, data.lon, data.from_me]
+            values: [data.lat, data.lon, data.from_me, data.user.userid]
         }
 
         if (data.hasOwnProperty("group_type")) {
@@ -55,6 +56,7 @@ exports.nearbyRides = async (data) => {
             .then(res => {
                 res.rows = res.rows.map(r => {
                     r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${r.id}.png`)
+                    r.member ? r.member = true : delete r.member
                     return r
                 })
                 resolve(res.rows)
@@ -161,6 +163,7 @@ exports.getMyRides = async (data) => {
         const query = {
             text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
                 date, title, comment, start_lat, start_lon, COUNT(ride_participants.status) AS participants, \
+                (SELECT 1 AS member FROM ride_participants WHERE user_id = $3 AND ride_id = rides.id), \
                 CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
                 FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = id \
                 WHERE rides.user_id = $3 OR id IN (SELECT ride_id FROM ride_participants WHERE user_id = $3) \
@@ -171,6 +174,7 @@ exports.getMyRides = async (data) => {
             .then(res => {
                 res.rows = res.rows.map(r => {
                     r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${r.id}.png`)
+                    r.member ? r.member = true : delete r.member
                     return r
                 })
                 resolve(res.rows)

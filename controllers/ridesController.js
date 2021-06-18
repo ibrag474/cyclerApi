@@ -3,6 +3,7 @@ const { checkProperties } = require('../utils/checkProperties')
 
 exports.nearbyRides = (req, res) => {
     const json = req.query
+    json.user = req.user
     const props = ["lat", "lon", "from_me"]
     if (checkProperties(props, json)) {
         ridesModel.nearbyRides(json)
