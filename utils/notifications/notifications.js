@@ -3,6 +3,7 @@ const { getPushTokens, unregisterPushToken } = require('../../models/notificatio
 
 let expo = new Expo()
 
+//sendNotifications([{userid: 'oMtFKsXCmJB', body: "Testing notifications", data: {some: "data"}}])
 exports.sendNotifications = async (notifications) => {
     let messages = [];
     let userids = notifications.map(e => e.userid)
