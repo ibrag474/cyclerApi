@@ -1,7 +1,7 @@
-const db = require('../utils/db/db')
-const { generateId } = require('../utils/genId')
-const MapImageLoading = require('../utils/queues/mapImageLoading')
-const { getObjectSignedUrl, deleteObject } = require('../utils/aws')
+const db = require('../../utils/db/db')
+const { generateId } = require('../../utils/genId')
+const MapImageLoading = require('../../utils/queues/mapImageLoading')
+const { getObjectSignedUrl, deleteObject } = require('../../utils/aws')
 
 exports.nearbyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
@@ -12,7 +12,7 @@ exports.nearbyRides = async (data) => {
             CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
             FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = id \
             WHERE CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) <= $3 \
-            AND visibility = 'a'",
+            AND visibility = 'a' AND date >= NOW()",
             values: [data.lat, data.lon, data.from_me, data.user.userid]
         }
 
@@ -326,6 +326,10 @@ exports.deleteRide = async (data) => {
             },
             {
                 text: "DELETE FROM ride_participants WHERE ride_id = $1",
+                values: [data.id]
+            },
+            {
+                text: "DELETE FROM ride_comments WHERE ride_id = $1",
                 values: [data.id]
             }
         ]

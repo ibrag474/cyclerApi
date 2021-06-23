@@ -1,7 +1,8 @@
 const express = require('express')
 const router = express.Router()
 
-const ridesController = require('../controllers/ridesController')
+const ridesController = require('../controllers/rides/ridesController')
+const commentsController = require('../controllers/rides/commentsController')
 
 router.get('/nearby', ridesController.nearbyRides)
 router.get('/ride', ridesController.getRide)
@@ -11,7 +12,11 @@ router.get('/strava-my', ridesController.getMyStravaRides)
 router.get('/join', ridesController.joinRide)
 router.get('/leave', ridesController.leaveRide)
 
+router.get('/comments', commentsController.getComments)
+
 router.post('/ride', ridesController.postRide)
+
+router.post('/comment', commentsController.postComment)
 
 router.put('/ride', ridesController.editRide)
 

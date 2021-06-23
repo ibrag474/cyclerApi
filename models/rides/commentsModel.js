@@ -1,0 +1,69 @@
+const db = require('../../utils/db/db')
+const { sendNotifications } = require('../../utils/notifications/notifications')
+
+exports.getComments = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "SELECT CONCAT(users.name, ' ', users.surname) AS author, comment, post_date FROM ride_comments \
+            LEFT JOIN users ON users.id = ride_comments.user_id WHERE ride_id = $1",
+            [data.rideId]
+        )
+            .then(res => {
+                resolve(res.rows)
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
+exports.postComment = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "SELECT user_id FROM ride_participants WHERE ride_id = $1",
+            [data.rideId]
+        )
+            .then(participants => {
+                if (participants.rows.findIndex(p => p.user_id == data.user.userid) != -1) {
+                    db.runQueryWithValuesAsync("SELECT title FROM rides WHERE id = $1 AND date >= NOW()",
+                        [data.rideId])
+                        .then(rides => {
+                            if (rides.rowCount == 1) {
+                                db.runQueryWithValuesAsync(
+                                    "INSERT INTO ride_comments (ride_id, user_id, comment, post_date) \
+                                    VALUES($1, $2, $3, NOW())",
+                                    [data.rideId, data.user.userid, data.comment]
+                                )
+                                    .then(res => {
+                                        let notifications = []
+                                        participants.rows.forEach(p => {
+                                            notifications.push({
+                                                userid: p.user_id,
+                                                body: "New message in " + rides.rows[0].title + " discussion",
+                                                data: {type: "newRideComment", rideId: data.rideId, toScreen: 'RideComments'}
+                                            })
+                                        })
+                                        sendNotifications(notifications)
+                                        resolve()
+                                    })
+                                    .catch(err => {
+                                        reject(err)
+                                    })
+                            } else {
+                                reject({ code: "ridePast", msg: "You cannot leave comments on past rides." })
+                            }
+                        })
+                        .catch(err => {
+                            reject(err)
+                        })
+                } else {
+                    reject({ code: "notMember", msg: "Only members can write comments." })
+                }
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}

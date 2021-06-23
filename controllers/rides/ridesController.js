@@ -1,5 +1,5 @@
-const ridesModel = require('../models/ridesModel')
-const { checkProperties } = require('../utils/checkProperties')
+const ridesModel = require('../../models/rides/ridesModel')
+const { checkProperties } = require('../../utils/checkProperties')
 
 exports.nearbyRides = (req, res) => {
     const json = req.query
