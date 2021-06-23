@@ -114,7 +114,7 @@ exports.getRide = async (data) => {
 }
 
 exports.getStravaRide = async (data) => {
-    const { getStravaAthleteRouteGpx, refreshStravaToken } = require('../utils/strava')
+    const { getStravaAthleteRouteGpx, refreshStravaToken } = require('../../utils/strava')
     let result = await new Promise((resolve, reject) => {
         db.runQueryWithValuesAsync(
             "SELECT access_token, refresh_token, expires_at, athlete_id FROM strava_tokens \
