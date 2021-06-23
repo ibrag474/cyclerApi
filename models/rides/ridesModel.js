@@ -361,8 +361,8 @@ exports.joinRide = async (data) => {
                 if (res.rowCount == 1) {
                     if (res.rows[0].participant_limit > res.rows[0].participants) {
                         db.runQueryWithValuesAsync(
-                            "INSERT INTO ride_participants (user_id, ride_id, status) VALUES ($1, $2, $3)",
-                            [data.user.userid, data.id, 'p']
+                            "INSERT INTO ride_participants (user_id, ride_id, status, mute_disqus) VALUES ($1, $2, $3, $4)",
+                            [data.user.userid, data.id, 'p', false]
                         )
                             .then(() => {
                                 resolve()
