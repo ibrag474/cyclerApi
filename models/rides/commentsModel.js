@@ -18,10 +18,42 @@ exports.getComments = async (data) => {
     return result
 }
 
+exports.getMuteDisqusStatus = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "SELECT mute_disqus FROM ride_participants WHERE ride_id = $1 AND user_id = $2",
+            [data.rideId, data.user.userid]
+        )
+            .then(res => {
+                resolve(res.rows[0])
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
+exports.changeMuteDisqusStatus = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "UPDATE ride_participants SET mute_disqus = NOT mute_disqus WHERE ride_id = $1 AND user_id = $2",
+            [data.rideId, data.user.userid]
+        )
+            .then(res => {
+                resolve()
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
 exports.postComment = async (data) => {
     let result = await new Promise((resolve, reject) => {
         db.runQueryWithValuesAsync(
-            "SELECT user_id FROM ride_participants WHERE ride_id = $1",
+            "SELECT user_id, mute_disqus FROM ride_participants WHERE ride_id = $1",
             [data.rideId]
         )
             .then(participants => {
@@ -38,11 +70,13 @@ exports.postComment = async (data) => {
                                     .then(res => {
                                         let notifications = []
                                         participants.rows.forEach(p => {
-                                            notifications.push({
-                                                userid: p.user_id,
-                                                body: "New message in " + rides.rows[0].title + " discussion",
-                                                data: {type: "newRideComment", rideId: data.rideId, toScreen: 'RideComments'}
-                                            })
+                                            if (!p.mute_disqus && p.user_id !== data.user.userid) {
+                                                notifications.push({
+                                                    userid: p.user_id,
+                                                    body: "New message in " + rides.rows[0].title + " discussion",
+                                                    data: {type: "newRideComment", rideId: data.rideId}
+                                                })
+                                            }
                                         })
                                         sendNotifications(notifications)
                                         resolve()

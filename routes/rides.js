@@ -13,10 +13,12 @@ router.get('/join', ridesController.joinRide)
 router.get('/leave', ridesController.leaveRide)
 
 router.get('/comments', commentsController.getComments)
+router.get('/comments/mute', commentsController.getMuteDisqusStatus)
 
 router.post('/ride', ridesController.postRide)
 
 router.post('/comment', commentsController.postComment)
+router.post('/comments/mute', commentsController.changeMuteDisqusStatus)
 
 router.put('/ride', ridesController.editRide)
 
