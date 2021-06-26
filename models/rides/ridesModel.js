@@ -12,7 +12,7 @@ exports.nearbyRides = async (data) => {
             CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
             FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = id \
             WHERE CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) <= $3 \
-            AND visibility = 'a' AND date >= NOW()",
+            AND visibility = 'a' AND date >= NOW() AT TIME ZONE 'UTC'",
             values: [data.lat, data.lon, data.from_me, data.user.userid]
         }
 
@@ -261,7 +261,7 @@ exports.postRide = async (data) => {
                 text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
                 bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date, source, source_url, \
                 watts_kg, visibility, participant_limit) \
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW(), $14, $15, $16, $17, $18)",
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW() AT TIME ZONE 'UTC', $14, $15, $16, $17, $18)",
                 values: [
                     newRideId, data.user.userid, data.avg_speed, data.distance,
                     data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,

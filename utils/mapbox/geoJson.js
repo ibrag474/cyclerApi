@@ -40,7 +40,7 @@ exports.createGeoJson = (trackpoints, precision) => {
         ])
     }
     let simplified = simplify(geoJson, precision)
-    while (JSON.stringify(simplified).length > 6500) {
+    while (encodeURIComponent(JSON.stringify(simplified)).length > 7500) {
         simpPrecision *= 10
         simplified = simplify(geoJson, simpPrecision)
     }    
