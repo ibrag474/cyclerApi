@@ -4,6 +4,7 @@ const MapImageLoading = require('../../utils/queues/mapImageLoading')
 const { getObjectSignedUrl, deleteObject } = require('../../utils/aws')
 
 exports.nearbyRides = async (data) => {
+    console.log(data)
     let result = await new Promise((resolve, reject) => {
         const query = {
             text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
@@ -167,7 +168,7 @@ exports.getMyRides = async (data) => {
                 CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
                 FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = id \
                 WHERE rides.user_id = $3 OR id IN (SELECT ride_id FROM ride_participants WHERE user_id = $3) \
-                GROUP BY (id, ride_participants.ride_id)",
+                GROUP BY (id, ride_participants.ride_id) ORDER BY date ASC",
             values: [data.lat, data.lon, data.user.userid]
         }
         db.runQueryAsync(query)
