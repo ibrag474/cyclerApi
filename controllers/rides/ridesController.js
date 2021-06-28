@@ -229,7 +229,8 @@ exports.joinRide = (req, res) => {
                 if (err.code == "userLimit") {
                     res.status(400).json({
                         "error": {
-                            "message": err.message,
+                            "code": err.code,
+                            "message": err.msg,
                         }
                     })
                 } else {
@@ -260,11 +261,20 @@ exports.leaveRide = (req, res) => {
             })
             .catch(err => {
                 console.log(err)
-                res.status(400).json({
-                    "error": {
-                        "message": "Failed to leave ride.",
-                    }
-                })
+                if (err.code == "ridePast") {
+                    res.status(400).json({
+                        "error": {
+                            "code": err.code,
+                            "message": err.msg,
+                        }
+                    })
+                } else {
+                    res.status(400).json({
+                        "error": {
+                            "message": "Failed to leave ride.",
+                        }
+                    })
+                }
             })
     } else {
         res.status(400).json({ error: { message: "Trūksta parametrų" } })

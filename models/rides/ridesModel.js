@@ -4,7 +4,6 @@ const MapImageLoading = require('../../utils/queues/mapImageLoading')
 const { getObjectSignedUrl, deleteObject } = require('../../utils/aws')
 
 exports.nearbyRides = async (data) => {
-    console.log(data)
     let result = await new Promise((resolve, reject) => {
         const query = {
             text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
@@ -161,14 +160,19 @@ exports.getStravaRide = async (data) => {
 
 exports.getMyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
+        let dateFilter = " AND date >= NOW()", ordering = "ASC"
+        if (data.pastRides) {
+            dateFilter = " AND date < NOW()"
+            ordering = "DESC"
+        }
         const query = {
             text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
                 date, title, comment, start_lat, start_lon, COUNT(ride_participants.status) AS participants, \
                 (SELECT 1 AS member FROM ride_participants WHERE user_id = $3 AND ride_id = rides.id), \
                 CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
                 FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = id \
-                WHERE rides.user_id = $3 OR id IN (SELECT ride_id FROM ride_participants WHERE user_id = $3) \
-                GROUP BY (id, ride_participants.ride_id) ORDER BY date ASC",
+                WHERE (rides.user_id = $3 OR id IN (SELECT ride_id FROM ride_participants WHERE user_id = $3)) \
+                " + dateFilter + " GROUP BY (id, ride_participants.ride_id) ORDER BY date " + ordering,
             values: [data.lat, data.lon, data.user.userid]
         }
         db.runQueryAsync(query)
@@ -271,9 +275,9 @@ exports.postRide = async (data) => {
                 ]
             },
             {
-                text: "INSERT INTO ride_participants (user_id, ride_id, status) \
-                    VALUES ($1, $2, $3)",
-                values: [data.user.userid, newRideId, 'p']
+                text: "INSERT INTO ride_participants (user_id, ride_id, status, mute_disqus) \
+                    VALUES ($1, $2, $3, $4)",
+                values: [data.user.userid, newRideId, 'p', false]
             }
         ]
         db.runTransactionsAsync(queries)
@@ -355,7 +359,7 @@ exports.joinRide = async (data) => {
         db.runQueryWithValuesAsync(
             "SELECT r.user_id, r.participant_limit, COUNT(rp.status) AS participants FROM rides AS r \
             LEFT JOIN ride_participants AS rp ON rp.ride_id = r.id \
-            WHERE r.id = $1 GROUP BY (r.id, rp.ride_id)",
+            WHERE r.id = $1 AND date > NOW() GROUP BY (r.id, rp.ride_id)",
             [data.id]
         )
             .then(res => {
@@ -388,15 +392,29 @@ exports.joinRide = async (data) => {
 exports.leaveRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
         db.runQueryWithValuesAsync(
-            "DELETE FROM ride_participants WHERE user_id = $1 AND ride_id = $2",
-            [data.user.userid, data.id]
+            "SELECT date FROM rides WHERE id = $1 AND date > NOW()",
+            [data.id]
         )
-            .then(() => {
-                resolve()
-            })
-            .catch(err => {
-                reject(err)
-            })
+        .then(rides => {
+            if (rides.rowCount == 1) {
+                db.runQueryWithValuesAsync(
+                    "DELETE FROM ride_participants WHERE user_id = $1 AND ride_id = $2",
+                    [data.user.userid, data.id]
+                )
+                    .then(() => {
+                        resolve()
+                    })
+                    .catch(err => {
+                        reject(err)
+                    })
+            } else {
+                reject({ code: "ridePast", msg: "You cannot leave ride which you participated." })
+            }
+        })
+        .catch(err => {
+            reject(err)
+        })
+        
     })
     return result
 }
