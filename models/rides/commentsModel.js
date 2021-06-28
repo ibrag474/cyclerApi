@@ -41,7 +41,10 @@ exports.changeMuteDisqusStatus = async (data) => {
             [data.rideId, data.user.userid]
         )
             .then(res => {
-                resolve()
+                if (res.rowCount == 0)
+                    reject({ code: "notMember", msg: "Only members can mute notifications." })
+                else
+                    resolve()
             })
             .catch(err => {
                 reject(err)
@@ -58,7 +61,7 @@ exports.postComment = async (data) => {
         )
             .then(participants => {
                 if (participants.rows.findIndex(p => p.user_id == data.user.userid) != -1) {
-                    db.runQueryWithValuesAsync("SELECT title FROM rides WHERE id = $1 AND date >= NOW()",
+                    db.runQueryWithValuesAsync("SELECT title FROM rides WHERE id = $1 AND date >= (NOW() - interval '3 day')",
                         [data.rideId])
                         .then(rides => {
                             if (rides.rowCount == 1) {
