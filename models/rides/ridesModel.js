@@ -2,6 +2,7 @@ const db = require('../../utils/db/db')
 const { generateId } = require('../../utils/genId')
 const MapImageLoading = require('../../utils/queues/mapImageLoading')
 const { getObjectSignedUrl, deleteObject } = require('../../utils/aws')
+const { sendNotifications } = require('../../utils/notifications/pushNotifications')
 
 exports.nearbyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
@@ -357,7 +358,7 @@ exports.deleteRide = async (data) => {
 exports.joinRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
         db.runQueryWithValuesAsync(
-            "SELECT r.user_id, r.participant_limit, COUNT(rp.status) AS participants FROM rides AS r \
+            "SELECT r.user_id, r.participant_limit, r.title, COUNT(rp.status) AS participants FROM rides AS r \
             LEFT JOIN ride_participants AS rp ON rp.ride_id = r.id \
             WHERE r.id = $1 AND date > NOW() GROUP BY (r.id, rp.ride_id)",
             [data.id]
@@ -370,6 +371,11 @@ exports.joinRide = async (data) => {
                             [data.user.userid, data.id, 'p', false]
                         )
                             .then(() => {
+                                sendNotifications([{
+                                    userid: res.rows[0].user_id,
+                                    body: "New user joined " + res.rows[0].title,
+                                    data: { type: "newRideMember", url: "cyqler://app/ride/" + data.id }
+                                }], "pushNewUserInRide")
                                 resolve()
                             })
                             .catch(err => {
@@ -395,26 +401,26 @@ exports.leaveRide = async (data) => {
             "SELECT date FROM rides WHERE id = $1 AND date > NOW()",
             [data.id]
         )
-        .then(rides => {
-            if (rides.rowCount == 1) {
-                db.runQueryWithValuesAsync(
-                    "DELETE FROM ride_participants WHERE user_id = $1 AND ride_id = $2",
-                    [data.user.userid, data.id]
-                )
-                    .then(() => {
-                        resolve()
-                    })
-                    .catch(err => {
-                        reject(err)
-                    })
-            } else {
-                reject({ code: "ridePast", msg: "You cannot leave ride which you participated." })
-            }
-        })
-        .catch(err => {
-            reject(err)
-        })
-        
+            .then(rides => {
+                if (rides.rowCount == 1) {
+                    db.runQueryWithValuesAsync(
+                        "DELETE FROM ride_participants WHERE user_id = $1 AND ride_id = $2",
+                        [data.user.userid, data.id]
+                    )
+                        .then(() => {
+                            resolve()
+                        })
+                        .catch(err => {
+                            reject(err)
+                        })
+                } else {
+                    reject({ code: "ridePast", msg: "You cannot leave ride which you participated." })
+                }
+            })
+            .catch(err => {
+                reject(err)
+            })
+
     })
     return result
 }

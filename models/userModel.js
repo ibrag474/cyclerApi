@@ -1,3 +1,4 @@
+const { condenseArray } = require('xml-flow/lib/helper')
 const db = require('../utils/db/db')
 
 exports.getPreferences = async (data) => {
@@ -10,6 +11,29 @@ exports.getPreferences = async (data) => {
         db.runQueryAsync(query)
             .then(res => {
                 resolve(res.rows[0].prefs)
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
+exports.getMultipleUserPreferences = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        console.log(data.userIds)
+        let params = []
+        data.userIds.forEach((u, index) => {
+            params.push('$' + index+1)
+        })
+        const query = {
+            text: "SELECT user_id, prefs FROM user_settings WHERE user_id IN ("+params.join(',')+")",
+            values: data.userIds
+        }
+
+        db.runQueryAsync(query)
+            .then(res => {
+                resolve(res.rows)
             })
             .catch(err => {
                 reject(err)
