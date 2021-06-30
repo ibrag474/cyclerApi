@@ -10,7 +10,19 @@ exports.getPreferences = async (data) => {
 
         db.runQueryAsync(query)
             .then(res => {
-                resolve(res.rows[0].prefs)
+                //remove this check in 2021.07.31
+                if (res.rowCount == 0) {
+                    db.runQueryWithValuesAsync("INSERT INTO user_settings (user_id) VALUES($1)",
+                    [data.userid])
+                    .then(() => {
+                        resolve({})
+                    })
+                    .catch(err => {
+                        console.log(err)
+                    })
+                } else {
+                    resolve(res.rows[0].prefs)
+                }
             })
             .catch(err => {
                 reject(err)

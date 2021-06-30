@@ -29,6 +29,10 @@ exports.loginWithFacebook = (data, callback) => {
             values: [newUserId, data.first_name, data.last_name, data.email]
           },
           { text: "INSERT INTO user_auth (user_id) VALUES($1)", values: [newUserId] },
+          {
+            text: "INSERT INTO user_settings(user_id) VALUES($1)",
+            values: [newUserId]
+          }
         ]
         db.runTransactionsAsync(queries)
           .then(() => {

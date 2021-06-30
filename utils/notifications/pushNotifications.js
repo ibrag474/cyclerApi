@@ -18,7 +18,6 @@ exports.sendNotifications = async (notifications, type) => {
                 pushTokens = pushTokens.filter(pt => pt.userid !== pr.user_id)
             }
         })
-        console.log(pushTokens)
         notifications.forEach(n => {
             const clientTokens = pushTokens.filter(t => t.userid == n.userid)
             clientTokens.forEach(ct => {

@@ -5,7 +5,8 @@ exports.getComments = async (data) => {
     let result = await new Promise((resolve, reject) => {
         db.runQueryWithValuesAsync(
             "SELECT CONCAT(users.name, ' ', users.surname) AS author, comment, post_date FROM ride_comments \
-            LEFT JOIN users ON users.id = ride_comments.user_id WHERE ride_id = $1",
+            LEFT JOIN users ON users.id = ride_comments.user_id WHERE ride_id = $1 \
+            ORDER BY post_date ASC",
             [data.rideId]
         )
             .then(res => {
