@@ -257,38 +257,43 @@ exports.getMyStravaRides = async (user) => {
 
 exports.postRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
+        const calcDistance = require('../../utils/haversine').haversine
         let trackpoints = []
         trackpoints = data.trackpoints.map(p => Number.parseFloat(p).toFixed(5))
         data.start_lat = trackpoints[0]
         data.start_lon = trackpoints[1]
-        const newRideId = generateId()
-        const queries = [
-            {
-                text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
+        if (calcDistance(data.lat, data.lon, data.start_lat, data.start_lon) <= 100000) {
+            const newRideId = generateId()
+            const queries = [
+                {
+                    text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
                 bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date, source, source_url, \
                 watts_kg, visibility, participant_limit) \
                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW() AT TIME ZONE 'UTC', $14, $15, $16, $17, $18)",
-                values: [
-                    newRideId, data.user.userid, data.avg_speed, data.distance,
-                    data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
-                    data.title, data.comment, data.start_lat, data.start_lon, trackpoints, data.source,
-                    data.source_url, data.watts_kg, data.visibility, data.participant_limit
-                ]
-            },
-            {
-                text: "INSERT INTO ride_participants (user_id, ride_id, status, mute_disqus) \
+                    values: [
+                        newRideId, data.user.userid, data.avg_speed, data.distance,
+                        data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
+                        data.title, data.comment, data.start_lat, data.start_lon, trackpoints, data.source,
+                        data.source_url, data.watts_kg, data.visibility, data.participant_limit
+                    ]
+                },
+                {
+                    text: "INSERT INTO ride_participants (user_id, ride_id, status, mute_disqus) \
                     VALUES ($1, $2, $3, $4)",
-                values: [data.user.userid, newRideId, 'p', false]
-            }
-        ]
-        db.runTransactionsAsync(queries)
-            .then(() => {
-                MapImageLoading.addToQueue(newRideId, trackpoints)
-                resolve()
-            })
-            .catch(err => {
-                reject(err)
-            })
+                    values: [data.user.userid, newRideId, 'p', false]
+                }
+            ]
+            db.runTransactionsAsync(queries)
+                .then(() => {
+                    MapImageLoading.addToQueue(newRideId, trackpoints)
+                    resolve()
+                })
+                .catch(err => {
+                    reject(err)
+                })
+        } else {
+            reject({code: "startTooFar", msg: "You can only create rides in 100km radius around you."})
+        }
     })
     return result
 }
