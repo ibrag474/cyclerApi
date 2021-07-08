@@ -167,7 +167,7 @@ exports.editRide = (req, res) => {
     const json = req.body
     json.user = req.user
     const props = [
-        "lat", "lon", "user", "avg_speed", "distance",
+        "lat", "lon", "avg_speed", "distance",
         "duration", "group_type", "bike_type", "date",
         "title", "comment", "start_lat", "start_lon"
     ]
