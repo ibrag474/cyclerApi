@@ -1,5 +1,4 @@
 const express = require('express')
-const bp = require('body-parser')
 const cors = require('cors')
 const app = express()
 const httpServer = require("http").createServer(app)
@@ -13,8 +12,8 @@ const ridesRouter = require('./routes/rides')
 const userRouter = require('./routes/user')
 const notificationsRouter = require('./routes/notifications')
 
-app.use(bp.json({ limit: '50mb' }))
-app.use(bp.urlencoded({ extended: false }))
+app.use(express.json({ limit: '50mb' }))
+app.use(express.urlencoded({ extended: false }))
 app.use(cors())
 
 passport.use(new FacebookTokenStrategy({

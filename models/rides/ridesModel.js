@@ -1,12 +1,12 @@
 const db = require('../../utils/db/db')
 const { generateId } = require('../../utils/genId')
-const MapImageLoading = require('../../utils/queues/mapImageLoading')
+const { uploadMap } = require('../../utils/StaticMapImage')
 const { getObjectSignedUrl, deleteObject } = require('../../utils/aws')
 const { sendNotifications } = require('../../utils/notifications/pushNotifications')
 
 exports.nearbyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
-        data.range = data.range == undefined ? 0 : data.range 
+        data.range = data.range == undefined ? 0 : data.range
         const query = {
             text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
             date, title, start_lat, start_lon, participant_limit, COUNT(ride_participants.status) AS participants, \
@@ -265,35 +265,42 @@ exports.postRide = async (data) => {
         data.start_lon = trackpoints[1]
         if (calcDistance(data.lat, data.lon, data.start_lat, data.start_lon) <= 100000) {
             const newRideId = generateId()
-            const queries = [
-                {
-                    text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
-                bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date, source, source_url, \
-                watts_kg, visibility, participant_limit) \
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW() AT TIME ZONE 'UTC', $14, $15, $16, $17, $18)",
-                    values: [
-                        newRideId, data.user.userid, data.avg_speed, data.distance,
-                        data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
-                        data.title, data.comment, data.start_lat, data.start_lon, trackpoints, data.source,
-                        data.source_url, data.watts_kg, data.visibility, data.participant_limit
-                    ]
-                },
-                {
-                    text: "INSERT INTO ride_participants (user_id, ride_id, status, mute_disqus) \
-                    VALUES ($1, $2, $3, $4)",
-                    values: [data.user.userid, newRideId, 'p', false]
-                }
-            ]
-            db.runTransactionsAsync(queries)
+            uploadMap(newRideId, trackpoints)
                 .then(() => {
-                    MapImageLoading.addToQueue(newRideId, trackpoints)
-                    resolve()
+                    const queries = [
+                        {
+                            text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
+                        bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date, source, source_url, \
+                        watts_kg, visibility, participant_limit) \
+                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW() AT TIME ZONE 'UTC', $14, $15, $16, $17, $18)",
+                            values: [
+                                newRideId, data.user.userid, data.avg_speed, data.distance,
+                                data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
+                                data.title, data.comment, data.start_lat, data.start_lon, trackpoints, data.source,
+                                data.source_url, data.watts_kg, data.visibility, data.participant_limit
+                            ]
+                        },
+                        {
+                            text: "INSERT INTO ride_participants (user_id, ride_id, status, mute_disqus) \
+                            VALUES ($1, $2, $3, $4)",
+                            values: [data.user.userid, newRideId, 'p', false]
+                        }
+                    ]
+                    db.runTransactionsAsync(queries)
+                        .then(() => {
+                            resolve()
+                        })
+                        .catch(err => {
+                            deleteObject(`${process.env.map_thumb_obj_key}${newRideId}.png`)
+                            reject(err)
+                        })
                 })
                 .catch(err => {
-                    reject(err)
+                    console.error(err)
+                    reject({ code: "mapUploadErr", msg: "Failed to upload map." })
                 })
         } else {
-            reject({code: "startTooFar", msg: "You can only create rides in 100km radius around you."})
+            reject({ code: "startTooFar", msg: "You can only create rides in 100km radius around you." })
         }
     })
     return result

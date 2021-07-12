@@ -150,6 +150,13 @@ exports.postRide = (req, res) => {
                             "message": err.msg,
                         }
                     })
+                } else if (err.code === "mapUploadErr") {
+                    res.status(400).json({
+                        "error": {
+                            "code": err.code,
+                            "message": err.msg,
+                        }
+                    })
                 } else {
                     res.status(400).json({
                         "error": {
