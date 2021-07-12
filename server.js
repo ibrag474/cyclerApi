@@ -24,14 +24,14 @@ passport.use(new FacebookTokenStrategy({
 }
 ))
 
-app.get('/', function (req, res) {
+app.get('/internal-test-api', function (req, res) {
   res.sendFile('deepLink.html', { root: __dirname });
 });
 
-app.use('/auth', authRouter)
-app.use('/rides', accessMgr.checkToken, ridesRouter)
-app.use('/user', accessMgr.checkToken, userRouter)
-app.use('/notifications', accessMgr.checkToken, notificationsRouter)
+app.use('/internal-test-api/auth', authRouter)
+app.use('/internal-test-api/rides', accessMgr.checkToken, ridesRouter)
+app.use('/internal-test-api/user', accessMgr.checkToken, userRouter)
+app.use('/internal-test-api/notifications', accessMgr.checkToken, notificationsRouter)
 
 httpServer.listen({ port: process.env.port, host: process.env.host }, () => {
   console.log(`Cycler running on port ${process.env.port}`)
