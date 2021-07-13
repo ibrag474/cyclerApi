@@ -18,14 +18,18 @@ exports.shareRide = (req, res) => {
                     W: "Woman",
                     A: "All"
                 }
+                const mapUrl = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${req.query.id}.png`)
                 res.send(`
                     <html>
                         <head>
                             <meta name="viewport" content="width=device-width, initial-scale=1">
+                            <meta property="og:title" content='Let's ride together'>
+                            <meta property="og:image" content="${mapUrl}">
+                            <title>Let's ride together | Cyqler</title>
                         </head>
                         <body>
                             <h1>${rows[0].title ? rows[0].title : 'Untitled'}</h1>
-                            <img src="${getObjectSignedUrl(`${process.env.map_thumb_obj_key}${req.query.id}.png`)}"
+                            <img src="${mapUrl}"
                             width="428px" height="172px"></img>
                             <br>
                             <a href="cyqler://app/ride/${req.query.id}">Open app</a>
