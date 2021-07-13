@@ -11,11 +11,11 @@ exports.nearbyRides = async (data) => {
             text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
             date, title, start_lat, start_lon, participant_limit, COUNT(ride_participants.status) AS participants, \
             (SELECT 1 AS member FROM ride_participants WHERE user_id = $4 AND ride_id = rides.id), \
-            CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
+            CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me \
             FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = id \
-            WHERE CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) <= $3 \
+            WHERE CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) <= $3 \
             AND visibility = 'a' AND date >= NOW() AT TIME ZONE 'UTC'",
-            values: [data.lat, data.lon, data.from_me, data.user.userid, data.range]
+            values: [data.lon, data.lat, data.from_me, data.user.userid, data.range]
         }
 
         if (data.hasOwnProperty("group_type")) {
@@ -78,12 +78,12 @@ exports.getRide = async (data) => {
                     date, title, comment, start_lat, start_lon, trackpoints, source, source_url, visibility, \
                     participant_limit, ride_participants.status, CONCAT(users.name, ' ', users.surname) AS author, \
                     watts_kg, \
-                    CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
+                    CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me \
                     FROM rides \
                     LEFT JOIN ride_participants ON ride_participants.user_id = $4 AND ride_participants.ride_id = $3 \
                     LEFT JOIN users ON users.id = rides.user_id \
                     WHERE rides.id = $3",
-                values: [data.lat, data.lon, data.id, data.user.userid]
+                values: [data.lon, data.lat, data.id, data.user.userid]
             },
             {
                 text: "SELECT u.id, u.name, u.surname FROM ride_participants AS rp \
@@ -171,11 +171,11 @@ exports.getMyRides = async (data) => {
             text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
                 date, title, comment, start_lat, start_lon, COUNT(ride_participants.status) AS participants, \
                 (SELECT 1 AS member FROM ride_participants WHERE user_id = $3 AND ride_id = rides.id), \
-                CAST(ST_DistanceSphere(ST_MakePoint(start_lat, start_lon),ST_MakePoint($1, $2)) AS int) AS from_me \
+                CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me \
                 FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = id \
                 WHERE (rides.user_id = $3 OR id IN (SELECT ride_id FROM ride_participants WHERE user_id = $3)) \
                 " + dateFilter + " GROUP BY (id, ride_participants.ride_id) ORDER BY date " + ordering,
-            values: [data.lat, data.lon, data.user.userid]
+            values: [data.lon, data.lat, data.user.userid]
         }
         db.runQueryAsync(query)
             .then(res => {
