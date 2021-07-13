@@ -28,7 +28,7 @@ app.get('/internal-test-api', function (req, res) {
   res.sendFile('deepLink.html', { root: __dirname });
 })
 
-app.get('/share', function (req, res) {
+app.get('/internal-test-api/share', function (req, res) {
   const { shareRide } = require('./utils/rideSharing/share')
   shareRide(req, res)
 });
