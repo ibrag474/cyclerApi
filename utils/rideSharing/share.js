@@ -23,7 +23,7 @@ exports.shareRide = (req, res) => {
                     <html>
                         <head>
                             <meta name="viewport" content="width=device-width, initial-scale=1">
-                            <meta property="og:title" content='Let's ride together'>
+                            <meta property="og:title" content="Let's ride together">
                             <meta property="og:image" content="${mapUrl}">
                             <title>Let's ride together | Cyqler</title>
                         </head>
