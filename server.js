@@ -26,6 +26,11 @@ passport.use(new FacebookTokenStrategy({
 
 app.get('/internal-test-api', function (req, res) {
   res.sendFile('deepLink.html', { root: __dirname });
+})
+
+app.get('/share', function (req, res) {
+  const { shareRide } = require('./utils/rideSharing/share')
+  shareRide(req, res)
 });
 
 app.use('/internal-test-api/auth', authRouter)
