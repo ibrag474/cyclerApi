@@ -45,7 +45,24 @@ exports.deleteObject = async (key) => {
   })
 }
 
-//add deleteObject
+exports.deleteObjects = async (keys) => {
+  let result = await new Promise((resolve, reject) => {
+    const objects = keys.map(key => { return { Key: key } })
+    s3.deleteObjects({
+      Bucket: BUCKET,
+      Delete: {
+        Objects: objects
+      }
+    })
+      .promise()
+      .then(res => {
+        resolve(res)
+      })
+      .catch(err => {
+        reject(err)
+      })
+  })
+}
 
 exports.getObjectSignedUrl = (key) => {
   const url = s3.getSignedUrl("getObject", {
