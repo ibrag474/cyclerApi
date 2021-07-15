@@ -1,7 +1,7 @@
 const db = require('../../utils/db/db')
 const { generateId } = require('../../utils/genId')
 const { uploadMap } = require('../../utils/StaticMapImage')
-const { getObjectSignedUrl, deleteObject } = require('../../utils/aws')
+const { getObjectSignedUrl, deleteObjects } = require('../../utils/aws')
 const { sendNotifications } = require('../../utils/notifications/pushNotifications')
 
 exports.nearbyRides = async (data) => {
@@ -57,7 +57,7 @@ exports.nearbyRides = async (data) => {
         db.runQueryAsync(query)
             .then(res => {
                 res.rows = res.rows.map(r => {
-                    r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${r.id}.png`)
+                    r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}minified\\${r.id}.png`)
                     r.member ? r.member = true : delete r.member
                     return r
                 })
@@ -100,7 +100,10 @@ exports.getRide = async (data) => {
                     .then(rp => {
                         ride.rows[0].participants = rp.rows
                         ride.rows[0].mapImg = getObjectSignedUrl(
+                            ride.rows[0].source === "gpx" ? 
                             `${process.env.map_thumb_obj_key}${ride.rows[0].id}.png`
+                            :
+                            `${process.env.map_thumb_obj_key}minified\\${ride.rows[0].id}.png`
                         )
                         resolve(ride.rows[0])
                     })
@@ -180,7 +183,7 @@ exports.getMyRides = async (data) => {
         db.runQueryAsync(query)
             .then(res => {
                 res.rows = res.rows.map(r => {
-                    r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${r.id}.png`)
+                    r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}minified\\${r.id}.png`)
                     r.member ? r.member = true : delete r.member
                     return r
                 })
@@ -265,7 +268,7 @@ exports.postRide = async (data) => {
         data.start_lon = trackpoints[1]
         if (calcDistance(data.lat, data.lon, data.start_lat, data.start_lon) <= 100000) {
             const newRideId = generateId()
-            uploadMap(newRideId, trackpoints)
+            uploadMap(newRideId, trackpoints, data.source === "strava")
                 .then(() => {
                     const queries = [
                         {
@@ -355,7 +358,10 @@ exports.deleteRide = async (data) => {
         db.runTransactionsAsync(queries)
             .then(rows => {
                 if (rows[0].rowCount == 1) {
-                    deleteObject(`${process.env.map_thumb_obj_key}${data.id}.png`)
+                    deleteObjects([
+                        `${process.env.map_thumb_obj_key}minified\\${data.id}.png`,
+                        `${process.env.map_thumb_obj_key}${data.id}.png`,
+                    ])
                     resolve()
                 } else {
                     reject("deleteRide: DELETE rowCount = 0")

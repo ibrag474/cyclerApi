@@ -1,18 +1,14 @@
 const https = require('https')
 const Stream = require('stream').Transform
-const { createGeoJson } = require('./geoJson')
 
-exports.getStaticMap = async (trackpoints) => {
+exports.getStaticMap = async (geoJson, resolution) => {
     let result = await new Promise((resolve, reject) => {
-        let coords = []
-        for (let i = 0; i < trackpoints.length; i += 2)
-            coords.push([trackpoints[i], trackpoints[i + 1]])
-        const geoJson = encodeURIComponent(JSON.stringify(createGeoJson(coords, 0.0001)))
+        //small image resolution 428x172
         https.get(`https://api.mapbox.com/styles/v1/mapbox/streets-v11/static`
             + `/geojson(${geoJson})`
-            + `/auto/428x172?access_token=`
+            + `/auto/${resolution}?access_token=`
             + process.env.mapbox_token, (res) => {
-                var data = new Stream();
+                var data = new Stream()
                 res.on('data', function (chunk) {
                     data.push(chunk)
                 });

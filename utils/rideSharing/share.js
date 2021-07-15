@@ -3,7 +3,7 @@ const db = require('../db/db')
 exports.shareRide = (req, res) => {
     const query = {
         text: "SELECT avg_speed, distance, duration, group_type, bike_type, \
-                date, title, comment, start_lat, start_lon, \
+                date, title, comment, start_lat, start_lon, source, \
                 watts_kg FROM rides WHERE rides.id = $1",
         values: [req.query.id]
     }
@@ -18,7 +18,12 @@ exports.shareRide = (req, res) => {
                     W: "Woman",
                     A: "All"
                 }
-                const mapUrl = getObjectSignedUrl(`${process.env.map_thumb_obj_key}${req.query.id}.png`)
+                const mapUrl = getObjectSignedUrl(
+                    rows[0].source === "gpx" ? 
+                    `${process.env.map_thumb_obj_key}${req.query.id}.png`
+                    :
+                    `${process.env.map_thumb_obj_key}minified\\${req.query.id}.png`
+                )
                 res.send(`
                     <html>
                         <head>
@@ -30,7 +35,7 @@ exports.shareRide = (req, res) => {
                         <body>
                             <h1>${rows[0].title ? rows[0].title : 'Untitled'}</h1>
                             <img src="${mapUrl}"
-                            width="428px" height="172px"></img>
+                            width="100%"></img>
                             <br>
                             <a href="cyqler://app/ride/${req.query.id}">Open app</a>
                             <a href="https://play.google.com/store/apps/details?id=com.cyqler.cyqler">
