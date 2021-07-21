@@ -264,8 +264,10 @@ exports.postRide = async (data) => {
         const calcDistance = require('../../utils/haversine').haversine
         let trackpoints = []
         trackpoints = data.trackpoints.map(p => Number.parseFloat(p).toFixed(5))
-        data.start_lat = trackpoints[0]
-        data.start_lon = trackpoints[1]
+        if (!data.start_lat && !data.start_lon) {
+            data.start_lat = trackpoints[0]
+            data.start_lon = trackpoints[1]
+        }
         if (calcDistance(data.lat, data.lon, data.start_lat, data.start_lon) <= 100000) {
             const newRideId = generateId()
             uploadMap(newRideId, trackpoints, data.source === "strava")
