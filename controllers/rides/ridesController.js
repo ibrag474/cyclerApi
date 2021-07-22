@@ -189,11 +189,20 @@ exports.editRide = (req, res) => {
             })
             .catch(err => {
                 console.log(err)
-                res.status(400).json({
-                    "error": {
-                        "message": "Failed to edit ride.",
-                    }
-                })
+                if (err.code === "startTooFar") {
+                    res.status(400).json({
+                        "error": {
+                            "code": err.code,
+                            "message": err.msg,
+                        }
+                    })
+                } else {
+                    res.status(400).json({
+                        "error": {
+                            "message": "Failed to edit ride.",
+                        }
+                    })
+                }
             })
     } else {
         res.status(400).json({ error: { message: "Trūksta parametrų" } })

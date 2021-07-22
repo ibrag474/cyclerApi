@@ -8,7 +8,7 @@ exports.nearbyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
         data.range = data.range == undefined ? 0 : data.range
         const query = {
-            text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
+            text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, source, \
             date, title, start_lat, start_lon, participant_limit, COUNT(ride_participants.status) AS participants, \
             (SELECT 1 AS member FROM ride_participants WHERE user_id = $4 AND ride_id = rides.id), \
             CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me \
@@ -57,7 +57,8 @@ exports.nearbyRides = async (data) => {
         db.runQueryAsync(query)
             .then(res => {
                 res.rows = res.rows.map(r => {
-                    r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}minified\\${r.id}.png`)
+                    if (r.source !== "free")
+                        r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}minified\\${r.id}.png`)
                     r.member ? r.member = true : delete r.member
                     return r
                 })
@@ -99,12 +100,14 @@ exports.getRide = async (data) => {
                 db.runQueryAsync(query[1])
                     .then(rp => {
                         ride.rows[0].participants = rp.rows
-                        ride.rows[0].mapImg = getObjectSignedUrl(
-                            ride.rows[0].source === "gpx" ? 
-                            `${process.env.map_thumb_obj_key}${ride.rows[0].id}.png`
-                            :
-                            `${process.env.map_thumb_obj_key}minified\\${ride.rows[0].id}.png`
-                        )
+                        if (ride.source !== "free") {
+                            ride.rows[0].mapImg = getObjectSignedUrl(
+                                ride.rows[0].source === "gpx" ?
+                                    `${process.env.map_thumb_obj_key}${ride.rows[0].id}.png`
+                                    :
+                                    `${process.env.map_thumb_obj_key}minified\\${ride.rows[0].id}.png`
+                            )
+                        }
                         resolve(ride.rows[0])
                     })
                     .catch(err => {
@@ -171,7 +174,7 @@ exports.getMyRides = async (data) => {
             ordering = "DESC"
         }
         const query = {
-            text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
+            text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, source, \
                 date, title, comment, start_lat, start_lon, COUNT(ride_participants.status) AS participants, \
                 (SELECT 1 AS member FROM ride_participants WHERE user_id = $3 AND ride_id = rides.id), \
                 CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me \
@@ -183,7 +186,8 @@ exports.getMyRides = async (data) => {
         db.runQueryAsync(query)
             .then(res => {
                 res.rows = res.rows.map(r => {
-                    r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}minified\\${r.id}.png`)
+                    if (r.source !== "free")
+                        r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}minified\\${r.id}.png`)
                     r.member ? r.member = true : delete r.member
                     return r
                 })
@@ -270,40 +274,47 @@ exports.postRide = async (data) => {
         }
         if (calcDistance(data.lat, data.lon, data.start_lat, data.start_lon) <= 100000) {
             const newRideId = generateId()
-            uploadMap(newRideId, trackpoints, data.source === "strava")
-                .then(() => {
-                    const queries = [
-                        {
-                            text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
-                        bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date, source, source_url, \
-                        watts_kg, visibility, participant_limit) \
-                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW() AT TIME ZONE 'UTC', $14, $15, $16, $17, $18)",
-                            values: [
-                                newRideId, data.user.userid, data.avg_speed, data.distance,
-                                data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
-                                data.title, data.comment, data.start_lat, data.start_lon, trackpoints, data.source,
-                                data.source_url, data.watts_kg, data.visibility, data.participant_limit
-                            ]
-                        },
-                        {
-                            text: "INSERT INTO ride_participants (user_id, ride_id, status, mute_disqus) \
-                            VALUES ($1, $2, $3, $4)",
-                            values: [data.user.userid, newRideId, 'p', false]
-                        }
-                    ]
-                    db.runTransactionsAsync(queries)
-                        .then(() => {
-                            resolve()
-                        })
-                        .catch(err => {
-                            deleteObject(`${process.env.map_thumb_obj_key}${newRideId}.png`)
-                            reject(err)
-                        })
-                })
-                .catch(err => {
-                    console.error(err)
-                    reject({ code: "mapUploadErr", msg: "Failed to upload map." })
-                })
+            function insertToDb() {
+                const queries = [
+                    {
+                        text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
+                    bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date, source, source_url, \
+                    watts_kg, visibility, participant_limit) \
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW() AT TIME ZONE 'UTC', $14, $15, $16, $17, $18)",
+                        values: [
+                            newRideId, data.user.userid, data.avg_speed, data.distance,
+                            data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
+                            data.title, data.comment, data.start_lat, data.start_lon, trackpoints, data.source,
+                            data.source_url, data.watts_kg, data.visibility, data.participant_limit
+                        ]
+                    },
+                    {
+                        text: "INSERT INTO ride_participants (user_id, ride_id, status, mute_disqus) \
+                        VALUES ($1, $2, $3, $4)",
+                        values: [data.user.userid, newRideId, 'p', false]
+                    }
+                ]
+                db.runTransactionsAsync(queries)
+                    .then(() => {
+                        resolve()
+                    })
+                    .catch(err => {
+                        deleteObject(`${process.env.map_thumb_obj_key}${newRideId}.png`)
+                        reject(err)
+                    })
+            }
+            if (data.source == "free") {
+                insertToDb()
+            } else {
+                uploadMap(newRideId, trackpoints, data.source === "strava")
+                    .then(() => {
+                        insertToDb()
+                    })
+                    .catch(err => {
+                        console.error(err)
+                        reject({ code: "mapUploadErr", msg: "Failed to upload map." })
+                    })
+            }
         } else {
             reject({ code: "startTooFar", msg: "You can only create rides in 100km radius around you." })
         }
@@ -313,30 +324,35 @@ exports.postRide = async (data) => {
 
 exports.editRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
-        const query = {
-            text: "UPDATE rides SET avg_speed=$3, distance=$4, duration=$5,\
-                group_type=$6, bike_type=$7, date=$8, title=$9, comment=$10, start_lat=$11, start_lon=$12, \
-                source=$13, source_url=$14, watts_kg=$15, participant_limit=$16 \
-                WHERE id = $1 AND user_id = $2",
-            values: [
-                data.id, data.user.userid, data.avg_speed, data.distance,
-                data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
-                data.title, data.comment, data.start_lat, data.start_lon,
-                data.source, data.source_url, data.watts_kg, data.participant_limit
-            ]
+        const calcDistance = require('../../utils/haversine').haversine
+        if (calcDistance(data.lat, data.lon, data.start_lat, data.start_lon) <= 100000) {
+            const query = {
+                text: "UPDATE rides SET avg_speed=$3, distance=$4, duration=$5,\
+                    group_type=$6, bike_type=$7, date=$8, title=$9, comment=$10, start_lat=$11, start_lon=$12, \
+                    source=$13, source_url=$14, watts_kg=$15, participant_limit=$16 \
+                    WHERE id = $1 AND user_id = $2",
+                values: [
+                    data.id, data.user.userid, data.avg_speed, data.distance,
+                    data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
+                    data.title, data.comment, data.start_lat, data.start_lon,
+                    data.source, data.source_url, data.watts_kg, data.participant_limit
+                ]
+            }
+            db.runQueryAsync(query)
+                .then(({ rowCount }) => {
+                    if (rowCount == 1) {
+                        resolve()
+                    } else {
+                        reject("editRide: UPDATE rowCount = 0")
+                    }
+    
+                })
+                .catch(err => {
+                    reject(err)
+                })
+        } else {
+            reject({ code: "startTooFar", msg: "You can only create rides in 100km radius around you." })
         }
-        db.runQueryAsync(query)
-            .then(({ rowCount }) => {
-                if (rowCount == 1) {
-                    resolve()
-                } else {
-                    reject("editRide: UPDATE rowCount = 0")
-                }
-
-            })
-            .catch(err => {
-                reject(err)
-            })
     })
     return result
 }
