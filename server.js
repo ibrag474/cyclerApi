@@ -8,6 +8,7 @@ const passport = require('passport')
 const FacebookTokenStrategy = require('passport-facebook-token')
 
 const authRouter = require('./routes/auth')
+const guestRouter = require('./routes/guest')
 const ridesRouter = require('./routes/rides')
 const userRouter = require('./routes/user')
 const notificationsRouter = require('./routes/notifications')
@@ -34,6 +35,7 @@ app.get('/internal-test-api/share', function (req, res) {
 });
 
 app.use('/internal-test-api/auth', authRouter)
+app.use('/internal-test-api/guest', guestRouter)
 app.use('/internal-test-api/rides', accessMgr.checkToken, ridesRouter)
 app.use('/internal-test-api/user', accessMgr.checkToken, userRouter)
 app.use('/internal-test-api/notifications', accessMgr.checkToken, notificationsRouter)
