@@ -296,6 +296,9 @@ exports.postRide = async (data) => {
                 ]
                 db.runTransactionsAsync(queries)
                     .then(() => {
+                        const { sendNewRideNotification } = 
+                            require("../../utils/notifications/newRideFilteredNotifications")
+                        sendNewRideNotification(data)
                         resolve()
                     })
                     .catch(err => {
