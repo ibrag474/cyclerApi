@@ -62,6 +62,10 @@ exports.nearbyRides = async (data) => {
                     r.member ? r.member = true : delete r.member
                     return r
                 })
+                db.runQueryWithValuesAsync(
+                    "UPDATE users SET user_lat = $1, user_lon = $2 WHERE id = $3",
+                    [parseFloat(data.lat).toFixed(3), parseFloat(data.lon).toFixed(3), data.user.userid]
+                )
                 resolve(res.rows)
             })
             .catch(err => {

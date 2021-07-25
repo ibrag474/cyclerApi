@@ -1,4 +1,3 @@
-const { condenseArray } = require('xml-flow/lib/helper')
 const db = require('../utils/db/db')
 
 exports.getPreferences = async (data) => {
@@ -34,7 +33,8 @@ exports.getPreferences = async (data) => {
 exports.getNewRideNotifPrefs = async () => {
     let result = await new Promise((resolve, reject) => {
         const query = {
-            text: "SELECT prefs->'newRideNotif' AS ride_params FROM user_settings \
+            text: "SELECT user_id, users.user_lat, users.user_lon, prefs->'newRideNotif' AS ride_params \
+            FROM user_settings LEFT JOIN users ON user_settings.user_id = users.id \
             WHERE (prefs->>'pushNewRides')::boolean is true",
             values: []
         }
@@ -52,7 +52,6 @@ exports.getNewRideNotifPrefs = async () => {
 
 exports.getMultipleUserPreferences = async (data) => {
     let result = await new Promise((resolve, reject) => {
-        console.log(data.userIds)
         let params = []
         data.userIds.forEach((u, index) => {
             params.push('$' + index + 1)
