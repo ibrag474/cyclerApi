@@ -277,7 +277,7 @@ exports.postRide = async (data) => {
             data.start_lon = trackpoints[1]
         }
         if (calcDistance(data.lat, data.lon, data.start_lat, data.start_lon) <= 100000) {
-            const newRideId = generateId()
+            data.newRideId = generateId()
             function insertToDb() {
                 const queries = [
                     {
@@ -286,7 +286,7 @@ exports.postRide = async (data) => {
                     watts_kg, visibility, participant_limit) \
                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW() AT TIME ZONE 'UTC', $14, $15, $16, $17, $18)",
                         values: [
-                            newRideId, data.user.userid, data.avg_speed, data.distance,
+                            data.newRideId, data.user.userid, data.avg_speed, data.distance,
                             data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
                             data.title, data.comment, data.start_lat, data.start_lon, trackpoints, data.source,
                             data.source_url, data.watts_kg, data.visibility, data.participant_limit
@@ -295,7 +295,7 @@ exports.postRide = async (data) => {
                     {
                         text: "INSERT INTO ride_participants (user_id, ride_id, status, mute_disqus) \
                         VALUES ($1, $2, $3, $4)",
-                        values: [data.user.userid, newRideId, 'p', false]
+                        values: [data.user.userid, data.newRideId, 'p', false]
                     }
                 ]
                 db.runTransactionsAsync(queries)
@@ -306,14 +306,14 @@ exports.postRide = async (data) => {
                         resolve()
                     })
                     .catch(err => {
-                        deleteObject(`${process.env.map_thumb_obj_key}${newRideId}.png`)
+                        deleteObject(`${process.env.map_thumb_obj_key}${data.newRideId}.png`)
                         reject(err)
                     })
             }
             if (data.source == "free") {
                 insertToDb()
             } else {
-                uploadMap(newRideId, trackpoints, data.source === "strava")
+                uploadMap(data.newRideId, trackpoints, data.source === "strava")
                     .then(() => {
                         insertToDb()
                     })
