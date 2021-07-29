@@ -35,7 +35,7 @@ exports.getNewRideNotifPrefs = async () => {
         const query = {
             text: "SELECT user_id, users.user_lat, users.user_lon, prefs->'newRideNotif' AS ride_params \
             FROM user_settings LEFT JOIN users ON user_settings.user_id = users.id \
-            WHERE (prefs->>'pushNewRides')::boolean is true",
+            WHERE (prefs->>'pushNewRides')::boolean is true AND prefs->>'newRideNotif' != '{}'",
             values: []
         }
 
