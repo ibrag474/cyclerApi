@@ -1,4 +1,3 @@
-const { condenseArray } = require('xml-flow/lib/helper')
 const db = require('../utils/db/db')
 
 exports.getPreferences = async (data) => {
@@ -13,13 +12,13 @@ exports.getPreferences = async (data) => {
                 //remove this check in 2021.07.31
                 if (res.rowCount == 0) {
                     db.runQueryWithValuesAsync("INSERT INTO user_settings (user_id) VALUES($1)",
-                    [data.userid])
-                    .then(() => {
-                        resolve({})
-                    })
-                    .catch(err => {
-                        console.log(err)
-                    })
+                        [data.userid])
+                        .then(() => {
+                            resolve({})
+                        })
+                        .catch(err => {
+                            console.log(err)
+                        })
                 } else {
                     resolve(res.rows[0].prefs)
                 }
@@ -31,15 +30,34 @@ exports.getPreferences = async (data) => {
     return result
 }
 
+exports.getNewRideNotifPrefs = async () => {
+    let result = await new Promise((resolve, reject) => {
+        const query = {
+            text: "SELECT user_id, users.user_lat, users.user_lon, prefs->'newRideNotif' AS ride_params \
+            FROM user_settings LEFT JOIN users ON user_settings.user_id = users.id \
+            WHERE (prefs->>'pushNewRides')::boolean is true AND prefs->>'newRideNotif' != '{}'",
+            values: []
+        }
+
+        db.runQueryAsync(query)
+            .then(res => {
+                resolve(res.rows)
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
 exports.getMultipleUserPreferences = async (data) => {
     let result = await new Promise((resolve, reject) => {
-        console.log(data.userIds)
         let params = []
         data.userIds.forEach((u, index) => {
-            params.push('$' + index+1)
+            params.push('$' + index + 1)
         })
         const query = {
-            text: "SELECT user_id, prefs FROM user_settings WHERE user_id IN ("+params.join(',')+")",
+            text: "SELECT user_id, prefs FROM user_settings WHERE user_id IN (" + params.join(',') + ")",
             values: data.userIds
         }
 
