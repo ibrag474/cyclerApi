@@ -306,7 +306,10 @@ exports.postRide = async (data) => {
                         resolve()
                     })
                     .catch(err => {
-                        deleteObject(`${process.env.map_thumb_obj_key}${data.newRideId}.png`)
+                        deleteObjects([
+                            `${process.env.map_thumb_obj_key}minified\\${data.newRideId}.png`,
+                            `${process.env.map_thumb_obj_key}${data.newRideId}.png`,
+                        ])
                         reject(err)
                     })
             }
