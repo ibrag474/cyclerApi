@@ -418,11 +418,13 @@ exports.joinRide = async (data) => {
                             [data.user.userid, data.id, 'p', false]
                         )
                             .then(() => {
-                                sendNotifications([{
-                                    userid: res.rows[0].user_id,
-                                    body: "New user joined " + res.rows[0].title,
-                                    data: { type: "newRideMember", url: "cyqler://app/ride/" + data.id }
-                                }], "pushNewUserInRide")
+                                if (data.user.userid !== res.rows[0].user_id) {
+                                    sendNotifications([{
+                                        userid: res.rows[0].user_id,
+                                        body: "New user joined " + res.rows[0].title,
+                                        data: { type: "newRideMember", url: "cyqler://app/ride/" + data.id }
+                                    }], "pushNewUserInRide")
+                                }
                                 resolve()
                             })
                             .catch(err => {
