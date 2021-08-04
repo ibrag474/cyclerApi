@@ -6,7 +6,7 @@ exports.getStaticMap = async (geoJson, resolution) => {
         //small image resolution 428x172
         https.get(`https://api.mapbox.com/styles/v1/mapbox/streets-v11/static`
             + `/geojson(${geoJson})`
-            + `/auto/${resolution}?access_token=`
+            + `/auto/${resolution}?logo=false&access_token=`
             + process.env.mapbox_token, (res) => {
                 var data = new Stream()
                 res.on('data', function (chunk) {

@@ -8,11 +8,13 @@ exports.nearbyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
         data.range = data.range == undefined ? 0 : data.range
         const query = {
-            text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, source, \
+            text: "SELECT rides.id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, source, \
             date, title, start_lat, start_lon, participant_limit, COUNT(ride_participants.status) AS participants, \
+            CONCAT(users.name, ' ', users.surname) AS author, \
             (SELECT 1 AS member FROM ride_participants WHERE user_id = $4 AND ride_id = rides.id), \
             CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me \
-            FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = id \
+            FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = rides.id \
+            LEFT JOIN users ON users.id = rides.user_id \
             WHERE CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) <= $3 \
             AND visibility = 'a' AND date >= NOW() AT TIME ZONE 'UTC'",
             values: [data.lon, data.lat, data.from_me, data.user.userid, data.range]
@@ -51,7 +53,7 @@ exports.nearbyRides = async (data) => {
             query.values.push(data.visibility)
         }*/
 
-        query.text += "GROUP BY (id, ride_participants.ride_id) \
+        query.text += "GROUP BY (rides.id, ride_participants.ride_id, users.name, users,surname) \
             HAVING COUNT(ride_participants.status) < participant_limit ORDER BY from_me ASC LIMIT 10 OFFSET $5"
 
         db.runQueryAsync(query)
@@ -178,13 +180,15 @@ exports.getMyRides = async (data) => {
             ordering = "DESC"
         }
         const query = {
-            text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, source, \
+            text: "SELECT rides.id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, source, \
                 date, title, comment, start_lat, start_lon, COUNT(ride_participants.status) AS participants, \
                 (SELECT 1 AS member FROM ride_participants WHERE user_id = $3 AND ride_id = rides.id), \
-                CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me \
-                FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = id \
-                WHERE (rides.user_id = $3 OR id IN (SELECT ride_id FROM ride_participants WHERE user_id = $3)) \
-                " + dateFilter + " GROUP BY (id, ride_participants.ride_id) ORDER BY date " + ordering,
+                CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me, \
+                CONCAT(users.name, ' ', users.surname) AS author \
+                FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = rides.id \
+                LEFT JOIN users ON users.id = rides.user_id \
+                WHERE (rides.user_id = $3 OR rides.id IN (SELECT ride_id FROM ride_participants WHERE user_id = $3)) \
+                " + dateFilter + " GROUP BY (rides.id, ride_participants.ride_id, users.name, users.surname) ORDER BY date " + ordering,
             values: [data.lon, data.lat, data.user.userid]
         }
         db.runQueryAsync(query)
@@ -418,11 +422,13 @@ exports.joinRide = async (data) => {
                             [data.user.userid, data.id, 'p', false]
                         )
                             .then(() => {
-                                sendNotifications([{
-                                    userid: res.rows[0].user_id,
-                                    body: "New user joined " + res.rows[0].title,
-                                    data: { type: "newRideMember", url: "cyqler://app/ride/" + data.id }
-                                }], "pushNewUserInRide")
+                                if (data.user.userid !== res.rows[0].user_id) {
+                                    sendNotifications([{
+                                        userid: res.rows[0].user_id,
+                                        body: "New user joined " + res.rows[0].title,
+                                        data: { type: "newRideMember", url: "cyqler://app/ride/" + data.id }
+                                    }], "pushNewUserInRide")
+                                }
                                 resolve()
                             })
                             .catch(err => {
