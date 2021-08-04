@@ -180,13 +180,15 @@ exports.getMyRides = async (data) => {
             ordering = "DESC"
         }
         const query = {
-            text: "SELECT id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, source, \
+            text: "SELECT rides.id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, source, \
                 date, title, comment, start_lat, start_lon, COUNT(ride_participants.status) AS participants, \
                 (SELECT 1 AS member FROM ride_participants WHERE user_id = $3 AND ride_id = rides.id), \
-                CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me \
-                FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = id \
-                WHERE (rides.user_id = $3 OR id IN (SELECT ride_id FROM ride_participants WHERE user_id = $3)) \
-                " + dateFilter + " GROUP BY (id, ride_participants.ride_id) ORDER BY date " + ordering,
+                CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me, \
+                CONCAT(users.name, ' ', users.surname) AS author \
+                FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = rides.id \
+                LEFT JOIN users ON users.id = rides.user_id \
+                WHERE (rides.user_id = $3 OR rides.id IN (SELECT ride_id FROM ride_participants WHERE user_id = $3)) \
+                " + dateFilter + " GROUP BY (rides.id, ride_participants.ride_id, users.name, users.surname) ORDER BY date " + ordering,
             values: [data.lon, data.lat, data.user.userid]
         }
         db.runQueryAsync(query)
