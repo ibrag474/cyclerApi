@@ -35,7 +35,7 @@ app.use('/api/auth', authRouter)
 app.use('/api/rides', accessMgr.checkToken, ridesRouter)
 app.use('/api/user', accessMgr.checkToken, userRouter)
 app.use('/api/notifications', accessMgr.checkToken, notificationsRouter)
-app.use('/apiguest', guestRouter)
+app.use('/api/guest', guestRouter)
 
 httpServer.listen({ port: process.env.port, host: process.env.host }, () => {
   console.log(`Cycler running on port ${process.env.port}`)
