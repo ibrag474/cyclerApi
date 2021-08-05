@@ -20,6 +20,12 @@ exports.shareRide = (req, res) => {
                     W: "Woman",
                     A: "All"
                 }
+                const bikeType = {
+                    road: "Road",
+                    mtb: "MTB",
+                    gravel: "Gravel",
+                    touring: "Touring"
+                }
                 const mapUrl = getObjectSignedUrl(
                     rows[0].source === "gpx" ?
                         `${process.env.map_thumb_obj_key}${req.query.id}.png`
@@ -80,7 +86,7 @@ exports.shareRide = (req, res) => {
                                 </tr>
                                 <tr>
                                     <td>Bike type</td>
-                                    <td><p class="row-value">${rows[0].bike_type}</p></td>
+                                    <td><p class="row-value">${bikeType[rows[0].bike_type]}</p></td>
                                 </tr>
                                 <tr class="grey-row">
                                     <td>Date</td>
