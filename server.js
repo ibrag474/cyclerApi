@@ -7,6 +7,7 @@ const accessMgr = require('./utils/accessManager/accessManager')
 const passport = require('passport')
 const FacebookTokenStrategy = require('passport-facebook-token')
 
+const shareRouter = require('./routes/share')
 const authRouter = require('./routes/auth')
 const guestRouter = require('./routes/guest')
 const ridesRouter = require('./routes/rides')
@@ -29,11 +30,7 @@ app.get('/internal-test-api', function (req, res) {
   res.sendFile('deepLink.html', { root: __dirname });
 })
 
-app.get('/internal-test-api/share', function (req, res) {
-  const { shareRide } = require('./utils/rideSharing/share')
-  shareRide(req, res)
-});
-
+app.get('/internal-test-api/share', shareRouter);
 app.use('/internal-test-api/auth', authRouter)
 app.use('/internal-test-api/guest', guestRouter)
 app.use('/internal-test-api/rides', accessMgr.checkToken, ridesRouter)
