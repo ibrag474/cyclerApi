@@ -32,7 +32,7 @@ exports.shareRide = (req, res) => {
                             <meta name="viewport" content="width=device-width, initial-scale=1">
                             <meta property="og:title" content="Let's ride together">
                             <meta property="og:image" content="${mapUrl}">
-                            <link rel="stylesheet" href="/share/style.css">
+                            <link rel="stylesheet" href="share/style.css">
                             <title>Let's ride together | Cyqler</title>
                         </head>
                         <body>
