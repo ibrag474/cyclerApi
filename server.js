@@ -30,7 +30,7 @@ app.get('/internal-test-api', function (req, res) {
   res.sendFile('deepLink.html', { root: __dirname });
 })
 
-app.get('/internal-test-api/share', shareRouter);
+app.use('/internal-test-api/share', shareRouter);
 app.use('/internal-test-api/auth', authRouter)
 app.use('/internal-test-api/guest', guestRouter)
 app.use('/internal-test-api/rides', accessMgr.checkToken, ridesRouter)
