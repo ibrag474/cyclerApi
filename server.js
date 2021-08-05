@@ -7,7 +7,9 @@ const accessMgr = require('./utils/accessManager/accessManager')
 const passport = require('passport')
 const FacebookTokenStrategy = require('passport-facebook-token')
 
+const shareRouter = require('./routes/share')
 const authRouter = require('./routes/auth')
+const guestRouter = require('./routes/guest')
 const ridesRouter = require('./routes/rides')
 const userRouter = require('./routes/user')
 const notificationsRouter = require('./routes/notifications')
@@ -24,6 +26,7 @@ passport.use(new FacebookTokenStrategy({
 }
 ))
 
+app.get('/api/share', shareRouter);
 app.use('/api/auth', authRouter)
 app.use('/api/rides', accessMgr.checkToken, ridesRouter)
 app.use('/api/user', accessMgr.checkToken, userRouter)
@@ -31,10 +34,6 @@ app.use('/api/notifications', accessMgr.checkToken, notificationsRouter)
 app.get('/api/', function (req, res) {
   res.sendFile('deepLink.html', { root: __dirname });
 })
-app.get('/api/share', function (req, res) {
-  const { shareRide } = require('./utils/rideSharing/share')
-  shareRide(req, res)
-});
 
 httpServer.listen({ port: process.env.port, host: process.env.host }, () => {
   console.log(`Cycler running on port ${process.env.port}`)
