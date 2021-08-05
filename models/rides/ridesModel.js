@@ -1,6 +1,6 @@
 const db = require('../../utils/db/db')
 const { generateId } = require('../../utils/genId')
-const { uploadMap } = require('../../utils/StaticMapImage')
+const { uploadMap, uploadFreeRideMap } = require('../../utils/StaticMapImage')
 const { getObjectSignedUrl, deleteObjects } = require('../../utils/aws')
 const { sendNotifications } = require('../../utils/notifications/pushNotifications')
 
@@ -59,8 +59,7 @@ exports.nearbyRides = async (data) => {
         db.runQueryAsync(query)
             .then(res => {
                 res.rows = res.rows.map(r => {
-                    if (r.source !== "free")
-                        r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}minified\\${r.id}.png`)
+                    r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}minified\\${r.id}.png`)
                     r.member ? r.member = true : delete r.member
                     return r
                 })
@@ -106,14 +105,12 @@ exports.getRide = async (data) => {
                 db.runQueryAsync(query[1])
                     .then(rp => {
                         ride.rows[0].participants = rp.rows
-                        if (ride.source !== "free") {
-                            ride.rows[0].mapImg = getObjectSignedUrl(
-                                ride.rows[0].source === "gpx" ?
-                                    `${process.env.map_thumb_obj_key}${ride.rows[0].id}.png`
-                                    :
-                                    `${process.env.map_thumb_obj_key}minified\\${ride.rows[0].id}.png`
-                            )
-                        }
+                        ride.rows[0].mapImg = getObjectSignedUrl(
+                            ride.rows[0].source === "gpx" ?
+                                `${process.env.map_thumb_obj_key}${ride.rows[0].id}.png`
+                                :
+                                `${process.env.map_thumb_obj_key}minified\\${ride.rows[0].id}.png`
+                        )
                         resolve(ride.rows[0])
                     })
                     .catch(err => {
@@ -194,8 +191,7 @@ exports.getMyRides = async (data) => {
         db.runQueryAsync(query)
             .then(res => {
                 res.rows = res.rows.map(r => {
-                    if (r.source !== "free")
-                        r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}minified\\${r.id}.png`)
+                    r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}minified\\${r.id}.png`)
                     r.member ? r.member = true : delete r.member
                     return r
                 })
@@ -304,7 +300,7 @@ exports.postRide = async (data) => {
                 ]
                 db.runTransactionsAsync(queries)
                     .then(() => {
-                        const { sendNewRideNotification } = 
+                        const { sendNewRideNotification } =
                             require("../../utils/notifications/newRideFilteredNotifications")
                         sendNewRideNotification(data)
                         resolve()
@@ -318,7 +314,16 @@ exports.postRide = async (data) => {
                     })
             }
             if (data.source == "free") {
-                insertToDb()
+                //insertToDb()
+                trackpoints = [data.start_lat, data.start_lon, data.start_lat, data.start_lon]
+                uploadFreeRideMap(data.newRideId, trackpoints)
+                    .then(() => {
+                        insertToDb()
+                    })
+                    .catch(err => {
+                        console.error(err)
+                        reject({ code: "mapUploadErr", msg: "Failed to upload map." })
+                    })
             } else {
                 uploadMap(data.newRideId, trackpoints, data.source === "strava")
                     .then(() => {
@@ -359,7 +364,7 @@ exports.editRide = async (data) => {
                     } else {
                         reject("editRide: UPDATE rowCount = 0")
                     }
-    
+
                 })
                 .catch(err => {
                     reject(err)
