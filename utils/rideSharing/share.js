@@ -4,7 +4,9 @@ exports.shareRide = (req, res) => {
     const query = {
         text: "SELECT avg_speed, distance, duration, group_type, bike_type, \
                 date, title, comment, start_lat, start_lon, source, \
-                watts_kg FROM rides WHERE rides.id = $1",
+                CONCAT(users.name, ' ', users.surname) AS author, \
+                watts_kg FROM rides LEFT JOIN users ON users.id = rides.user_id \
+                WHERE rides.id = $1",
         values: [req.query.id]
     }
     db.runQueryAsync(query)
@@ -85,20 +87,24 @@ exports.shareRide = (req, res) => {
                                     <td><p class="row-value">${new Date(rows[0].date).getFullYear()} ${months[new Date(rows[0].date).getMonth()]} ${new Date(rows[0].date).getDate()}</td>
                                 </tr>
                                 <tr>
+                                    <td>Author</td>
+                                    <td><p class="row-value">${rows[0].author}</p></td>
+                                </tr>
+                                <tr class="grey-row">
                                     <td>Comment</td>
                                     <td><p class="row-value">${rows[0].comment ? rows[0].comment : '-'}</p></td>
                                 </tr>
-                                <tr class="grey-row">
+                                <tr>
                                     <td>Start point</td>
                                     <td><p class="row-value">${rows[0].start_lat} ${rows[0].start_lon}</p></td>
                                 </tr>
-                                <tr>
+                                <tr class="grey-row">
                                     <td>Watts/kg</td>
                                     <td><p class="row-value">${rows[0].watts_kg ? rows[0].watts_kg : '-'}</p></td>
                                 </tr>
                             </table>
-                            <div class="grey-row">
-                                <div class="button-container grey-row">
+                            <div>
+                                <div class="button-container">
                                     <a 
                                         class="btn btn-green"
                                         href="cyqler://app/ride/${req.query.id}"
