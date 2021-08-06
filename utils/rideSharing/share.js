@@ -36,19 +36,22 @@ exports.shareRide = (req, res) => {
                     <html>
                         <head>
                             <meta name="viewport" content="width=device-width, initial-scale=1">
-                            <meta property="og:title" content="Let's ride bicycles with me">
+                            <meta property="og:title" 
+                                content="Join ${rows[0].author} on a ${(rows[0].distance / 1000).toFixed(2)}km ${rows[0].bike_type} bike ride">
                             <meta 
                                 property="og:description" 
-                                content="Join my ${rows[0].bike_type} bike ride:
-                                    distance ${(rows[0].distance / 1000).toFixed(2)}km,
-                                    avg speed ${rows[0].avg_speed}km/h, time ${(rows[0].duration / 60).toFixed(1)}h."
+                                content="${rows[0].title} is a ${(rows[0].distance / 1000).toFixed(2)}km ${rows[0].bike_type} road bike ride
+                                    planned by ${rows[0].author} for
+                                    ${new Date(rows[0].date).getFullYear()} ${months[new Date(rows[0].date).getMonth()]} ${new Date(rows[0].date).getDate()},
+                                    average speed is ${rows[0].avg_speed}km/h, ride time - ${(rows[0].duration / 60).toFixed(1)}h"
                             >
                             <meta property="og:image" content="${mapUrl}">
                             <meta 
                                 name="description" 
-                                content="Join my ${rows[0].bike_type} bike ride:
-                                    distance ${(rows[0].distance / 1000).toFixed(2)}km,
-                                    avg speed ${rows[0].avg_speed}km/h, time ${(rows[0].duration / 60).toFixed(1)}h.">
+                                content="${rows[0].title} is a ${(rows[0].distance / 1000).toFixed(2)}km ${rows[0].bike_type} road bike ride
+                                    planned by ${rows[0].author} for
+                                    ${new Date(rows[0].date).getFullYear()} ${months[new Date(rows[0].date).getMonth()]} ${new Date(rows[0].date).getDate()},
+                                    average speed is ${rows[0].avg_speed}km/h, ride time - ${(rows[0].duration / 60).toFixed(1)}h">
                             <link rel="stylesheet" href="share/style.css">
                             <title>Let's ride together | Cyqler</title>
                         </head>
