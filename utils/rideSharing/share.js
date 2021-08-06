@@ -36,8 +36,19 @@ exports.shareRide = (req, res) => {
                     <html>
                         <head>
                             <meta name="viewport" content="width=device-width, initial-scale=1">
-                            <meta property="og:title" content="Let's ride together">
+                            <meta property="og:title" content="Let's ride bicycles with me">
+                            <meta 
+                                property="og:description" 
+                                content="Join my ${rows[0].bike_type} bike ride:
+                                    distance ${(rows[0].distance / 1000).toFixed(2)}km,
+                                    avg speed ${rows[0].avg_speed}km/h, time ${(rows[0].duration / 60).toFixed(1)}h."
+                            >
                             <meta property="og:image" content="${mapUrl}">
+                            <meta 
+                                name="description" 
+                                content="Join my ${rows[0].bike_type} bike ride:
+                                    distance ${(rows[0].distance / 1000).toFixed(2)}km,
+                                    avg speed ${rows[0].avg_speed}km/h, time ${(rows[0].duration / 60).toFixed(1)}h.">
                             <link rel="stylesheet" href="share/style.css">
                             <title>Let's ride together | Cyqler</title>
                         </head>
