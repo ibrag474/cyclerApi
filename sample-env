@@ -22,7 +22,9 @@ facebook_client_secret=
 
 google_client_id=
 google_client_id_android=
-google_client_id_expo=
+google_client_id_ios=
+google_client_id_expo_android=
+google_client_id_expo_ios=
 
 mapbox_token=
 
