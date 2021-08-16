@@ -55,7 +55,9 @@ exports.loginWithGoogle = async (idToken) => {
       idToken: idToken,
       audience: [
         process.env.google_client_id_android,
-        process.env.google_client_id_expo
+        process.env.google_client_id_ios,
+        process.env.google_client_id_expo_android,
+        process.env.google_client_id_expo_ios
       ],
     })
       .then(ticket => {
