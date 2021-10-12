@@ -12,6 +12,7 @@ const authRouter = require('./routes/auth')
 const guestRouter = require('./routes/guest')
 const ridesRouter = require('./routes/rides')
 const userRouter = require('./routes/user')
+const gdprRouter = require('./routes/gdpr')
 const notificationsRouter = require('./routes/notifications')
 
 app.use(express.json({ limit: '50mb' }))
@@ -35,7 +36,9 @@ app.use('/internal-test-api/auth', authRouter)
 app.use('/internal-test-api/guest', guestRouter)
 app.use('/internal-test-api/rides', accessMgr.checkToken, ridesRouter)
 app.use('/internal-test-api/user', accessMgr.checkToken, userRouter)
+app.use("/internal-test-api/gdpr", gdprRouter)
 app.use('/internal-test-api/notifications', accessMgr.checkToken, notificationsRouter)
+
 
 httpServer.listen({ port: process.env.port, host: process.env.host }, () => {
   console.log(`Cycler running on port ${process.env.port}`)

@@ -1,4 +1,3 @@
-const { user } = require('pg/lib/defaults')
 const userModel = require('../models/userModel')
 const { checkProperties } = require('../utils/checkProperties')
 
