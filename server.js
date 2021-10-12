@@ -12,6 +12,7 @@ const authRouter = require('./routes/auth')
 const guestRouter = require('./routes/guest')
 const ridesRouter = require('./routes/rides')
 const userRouter = require('./routes/user')
+const gdprRouter = require('./routes/gdpr')
 const notificationsRouter = require('./routes/notifications')
 
 app.use(express.json({ limit: '50mb' }))
@@ -35,6 +36,7 @@ app.use("/auth", authRouter)
 app.use("/guest", guestRouter)
 app.use("/rides", accessMgr.checkToken, ridesRouter)
 app.use("/user", accessMgr.checkToken, userRouter)
+app.use("/gdpr", gdprRouter)
 app.use("/notifications", accessMgr.checkToken, notificationsRouter)
 
 httpServer.listen({ port: process.env.port, host: process.env.host }, () => {

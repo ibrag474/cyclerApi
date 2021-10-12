@@ -1,9 +1,9 @@
-const jwt = require('../jwt/jwt')
+const { decodeAuthToken } = require('../jwt/jwt')
 
 exports.checkToken = (req, res, next) => {
 	const token = req.get('token')
 	if (token != undefined) {
-		jwt.decodeToken(token, (err, decoded) => {
+		decodeAuthToken(token, (err, decoded) => {
 			if (!err) {
 				req.user = decoded
 				next()

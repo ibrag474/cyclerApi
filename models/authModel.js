@@ -1,6 +1,6 @@
 const db = require('../utils/db/db')
 const pswdHash = require('../utils/hashPswd')
-const jwt = require('../utils/jwt/jwt')
+const { signAuthToken } = require('../utils/jwt/jwt')
 
 exports.loginWithFacebook = (data, callback) => {
   data.email = data.email.toLowerCase()
@@ -8,7 +8,7 @@ exports.loginWithFacebook = (data, callback) => {
     db.runQueryWithValuesAsync("SELECT id FROM users WHERE email = $1",
       [data.email])
       .then(res => {
-        jwt.signToken({ userid: res.rows[0].id }, null, (err, token) => {
+        signAuthToken({ userid: res.rows[0].id }, null, (err, token) => {
           if (!err) {
             callback(null, token)
           }
@@ -67,7 +67,7 @@ exports.loginWithGoogle = async (idToken) => {
           db.runQueryWithValuesAsync("SELECT id FROM users WHERE email = $1",
             [payload.email])
             .then(res => {
-              jwt.signToken({ userid: res.rows[0].id }, null, (err, token) => {
+              signAuthToken({ userid: res.rows[0].id }, null, (err, token) => {
                 if (!err) {
                   resolve(token);
                 } else {

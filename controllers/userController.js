@@ -1,4 +1,3 @@
-const { user } = require('pg/lib/defaults')
 const userModel = require('../models/userModel')
 const { checkProperties } = require('../utils/checkProperties')
 
@@ -69,23 +68,4 @@ exports.updatePreferences = (req, res) => {
     } else {
         res.status(400).json({ error: { message: "Trūksta parametrų" } })
     }
-}
-
-//GDPR
-exports.getAllUserData = (req, res) => {
-    const json = {}
-    json.user = req.user
-    userModel.getAllUserData(json)
-        .then(data => {
-            res.set('Content-Disposition', `attachment; filename=all-user-data.json`)
-                .status(200).send(JSON.stringify(data))
-        })
-        .catch(err => {
-            console.log(err)
-            res.status(404).json({
-                "error": {
-                    "message": "Failed to load user data.",
-                }
-            })
-        })
 }

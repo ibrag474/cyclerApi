@@ -9,8 +9,9 @@ db_name=
 db_password=
 db_port=
 
-jwt_secret=
-jwt_expires_in=
+jwt_secret_auth=
+auth_jwt_expires_in=
+jwt_secret_user_data_download=
 
 domain_name=
 
