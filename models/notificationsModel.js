@@ -3,9 +3,9 @@ const db = require('../utils/db/db')
 exports.registerPushToken = async data => {
     let result = await new Promise((resolve, reject) => {
         db.runQueryWithValuesAsync(
-            'INSERT INTO push_tokens (userid, token) \
-                    VALUES ($1, $2)',
-            [data.userid, data.pushToken])
+            'INSERT INTO push_tokens (userid, token, device_id) \
+                    VALUES ($1, $2, $3)',
+            [data.user.userid, data.pushToken, data.user.id])
             .then(res => {
                 resolve()
             })

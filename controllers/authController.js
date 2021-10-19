@@ -85,7 +85,7 @@ exports.deauthorizeDevice = (req, res) => {
     })
     .catch(err => {
         console.log(err)
-        res.status(401).json({
+        res.status(403).json({
             "error": {
                 "message": "Failed to logout",
             }

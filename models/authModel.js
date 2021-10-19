@@ -123,15 +123,19 @@ async function login(email, modelName) {
 
 exports.deauthorizeDevice = async (user) => {
   let result = await new Promise((resolve, reject) => {
-    db.runQueryWithValuesAsync(
-      "DELETE FROM device_auth_tokens WHERE id = $1 AND userid = $2",
-      [user.id, user.userid]
-    )
+    const queries = [
+      {
+        text: "DELETE FROM device_auth_tokens WHERE id = $1 AND userid = $2",
+        values: [user.id, user.userid]
+      },
+      {
+        text: "DELETE FROM push_tokens WHERE device_id = $1 AND userid = $2",
+        values: [user.id, user.userid]
+      }
+    ]
+    db.runTransactionsAsync(queries)
       .then(res => {
-        if (res.rowCount > 0)
-          resolve()
-        else
-          reject("Failed to delete token")
+        resolve()
       })
       .catch(err => {
         reject(err)
@@ -148,12 +152,16 @@ exports.getAccessToken = async (refreshToken) => {
       [refreshToken.id, refreshToken.userid]
     )
       .then(async res => {
-        if (res.rows[0].expires_at >= Math.floor(Date.now() / 1000)) {
-          const accessToken = await signAccessToken(res.rows[0].token_data)
-            .catch(err => {
-              reject({ code: "refreshFailed", err: err })
-            })
-          resolve(accessToken)
+        if (res.rowCount == 1) {
+          if (res.rows[0].expires_at >= Math.floor(Date.now() / 1000)) {
+            const accessToken = await signAccessToken(res.rows[0].token_data)
+              .catch(err => {
+                reject({ code: "refreshFailed", err: err })
+              })
+            resolve(accessToken)
+          } else {
+            reject({ code: "tokenExpired", err: "Access token expired" })
+          }
         } else {
           reject({ code: "tokenExpired", err: "Access token expired" })
         }
