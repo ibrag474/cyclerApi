@@ -277,7 +277,7 @@ exports.postRide = async (data) => {
             data.start_lon = trackpoints[1]
         }
         if (calcDistance(data.lat, data.lon, data.start_lat, data.start_lon) <= 100000) {
-            data.newRideId = generateId()
+            data.newRideId = generateId(11)
             function insertToDb() {
                 const queries = [
                     {

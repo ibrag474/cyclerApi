@@ -1,9 +1,8 @@
-const { decodeAuthToken } = require('../jwt/jwt')
-
+const { decodeDeviceAuthToken, decodeAccessToken } = require('../jwt/jwt')
 exports.checkToken = (req, res, next) => {
 	const token = req.get('token')
 	if (token != undefined) {
-		decodeAuthToken(token, (err, decoded) => {
+		decodeAccessToken(token, (err, decoded) => {
 			if (!err) {
 				req.user = decoded
 				next()
@@ -11,7 +10,32 @@ exports.checkToken = (req, res, next) => {
 				res.status(401).json({
 					error: {
 						expired: true,
-						message: 'Token expired.'
+						tokenType: "ACCESS"
+					}
+				})
+			}
+		})
+	} else {
+		res.status(401).json({
+			error: {
+				message: 'No token.'
+			}
+		})
+	}
+}
+
+exports.checkRefreshToken = (req, res, next) => {
+	const token = req.get('refreshToken')
+	if (token != undefined) {
+		decodeDeviceAuthToken(token, (err, decoded) => {
+			if (!err) {
+				req.refreshToken = decoded
+				next()
+			} else {
+				res.status(401).json({
+					error: {
+						expired: true,
+						tokenType: "REFRESH"
 					}
 				})
 			}
