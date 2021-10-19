@@ -75,7 +75,7 @@ exports.getAccessToken = (req, res) => {
 }
 
 exports.deauthorizeDevice = (req, res) => {
-    authModel.deauthorizeDevice(req.user)
+    authModel.deauthorizeDevice(req.refreshToken)
     .then(() => {
         res.json({
             success: {
