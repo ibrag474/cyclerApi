@@ -9,4 +9,6 @@ router.post('/connect_strava', userController.connectToStrava)
 
 router.put('/settings', userController.updatePreferences)
 
+router.delete('/delete_account', userController.deleteAccount)
+
 module.exports = router

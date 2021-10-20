@@ -69,3 +69,22 @@ exports.updatePreferences = (req, res) => {
         res.status(400).json({ error: { message: "Trūksta parametrų" } })
     }
 }
+
+exports.deleteAccount = (req, res) => {
+    userModel.deleteAccount(req.user)
+        .then(() => {
+            res.json({
+                success: {
+                    message: "Account deleted successfully."
+                }
+            })
+        })
+        .catch(err => {
+            console.log(err)
+            res.status(400).json({
+                "error": {
+                    "message": "Failed to delete account.",
+                }
+            })
+        })
+}
