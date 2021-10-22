@@ -3,7 +3,7 @@ const { checkProperties } = require('../utils/checkProperties')
 
 exports.registerPushToken = (req, res) => {
     const json = req.body
-    json.userid = req.user.userid
+    json.user = req.user
     const props = ["pushToken"]
     if (checkProperties(props, json)) {
         ntModel.registerPushToken(json) 

@@ -1,32 +1,23 @@
 const db = require('../utils/db/db')
 const pswdHash = require('../utils/hashPswd')
-const jwt = require('../utils/jwt/jwt')
+const { signDeviceAuthToken, signAccessToken } = require('../utils/jwt/jwt')
+const { generateId } = require('../utils/genId')
+const { resolveObjectURL } = require('buffer')
 
-exports.loginWithFacebook = (data, callback) => {
-  data.email = data.email.toLowerCase()
-  function login() {
-    db.runQueryWithValuesAsync("SELECT id FROM users WHERE email = $1",
-      [data.email])
-      .then(res => {
-        jwt.signToken({ userid: res.rows[0].id }, null, (err, token) => {
-          if (!err) {
-            callback(null, token)
-          }
-        })
-      })
-  }
-  db.runQueryWithValuesAsync('SELECT id FROM users WHERE email = $1',
-    [data.email])
-    .then(res => {
-      if (res.rowCount == 1) {
-        login()
-      } else {
+exports.loginWithFacebook = (userData, body, callback) => {
+  userData.email = userData.email.toLowerCase()
+  checkUserAccount(userData.email)
+    .then(status => {
+      if (status === "REGISTERED") {
+        login(userData.email, body.modelName)
+          .then(token => callback(false, token)).catch(err => callback(true, "Failed to login"))
+      } else if (status === "UNREGISTERED") {
         //create account and login
-        const newUserId = generateId()
+        const newUserId = generateId(11)
         const queries = [
           {
             text: "INSERT INTO users (id, name, surname, email, reg_date) VALUES($1, $2, $3, $4, NOW())",
-            values: [newUserId, data.first_name, data.last_name, data.email]
+            values: [newUserId, userData.first_name, userData.last_name, userData.email]
           },
           { text: "INSERT INTO user_auth (user_id) VALUES($1)", values: [newUserId] },
           {
@@ -36,52 +27,44 @@ exports.loginWithFacebook = (data, callback) => {
         ]
         db.runTransactionsAsync(queries)
           .then(() => {
-            login()
+            login(userData.email, body.modelName)
+              .then(token => callback(false, token)).catch(err => callback(true, "Failed to login"))
           })
           .catch(err => {
             console.log(err)
             callback("Failed to save information", null)
           })
+      } else if (status === "DELETED") {
+        reject("Your account is deleted.")
       }
     })
 }
 
-exports.loginWithGoogle = async (idToken) => {
-  let result = await new Promise(async (resolve, reject) => {
+exports.loginWithGoogle = async (body) => {
+  let result = await new Promise((resolve, reject) => {
     const { OAuth2Client } = require('google-auth-library');
     const client = new OAuth2Client(process.env.google_client_id);
     let payload = '';
     client.verifyIdToken({
-      idToken: idToken,
+      idToken: body.idToken,
       audience: [
         process.env.google_client_id_android,
-        process.env.google_client_id_expo
+        process.env.google_client_id_ios,
+        process.env.google_client_id_expo_android,
+        process.env.google_client_id_expo_ios
       ],
     })
       .then(ticket => {
         payload = ticket.getPayload();
         payload.email = payload.email.toLowerCase()
-        function login() {
-          db.runQueryWithValuesAsync("SELECT id FROM users WHERE email = $1",
-            [payload.email])
-            .then(res => {
-              jwt.signToken({ userid: res.rows[0].id }, null, (err, token) => {
-                if (!err) {
-                  resolve(token);
-                } else {
-                  reject(err)
-                }
-              })
-            })
-        }
-        db.runQueryWithValuesAsync('SELECT id FROM users WHERE email = $1',
-          [payload.email])
-          .then(res => {
-            if (res.rowCount == 1) {
-              login()
-            } else {
+        checkUserAccount(payload.email)
+          .then(status => {
+            if (status === "REGISTERED") {
+              login(payload.email, body.modelName)
+                .then(token => resolve(token)).catch(err => reject("Failed to login"))
+            } else if (status === "UNREGISTERED") {
               //create account and login
-              const newUserId = generateId()
+              const newUserId = generateId(11)
               const queries = [
                 {
                   text: "INSERT INTO users (id, name, surname, email, reg_date) VALUES($1, $2, $3, $4, NOW())",
@@ -98,12 +81,15 @@ exports.loginWithGoogle = async (idToken) => {
               ]
               db.runTransactionsAsync(queries)
                 .then(() => {
-                  login()
+                  login(payload.email, body.modelName)
+                    .then(token => resolve(token)).catch(err => reject("Failed to login"))
                 })
                 .catch(err => {
                   console.log(err)
                   reject("Failed to save information")
                 })
+            } else if (status === "DELETED") {
+              reject("Your account is deleted.")
             }
           })
       })
@@ -112,13 +98,101 @@ exports.loginWithGoogle = async (idToken) => {
   return result;
 }
 
-function generateId() {
-  const characters = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'
-  let result = ''
-  for (let i = 0; i < 11; i++) {
-    result += characters[Math.floor(Math.random() * Math.floor(63))]
-  }
+async function checkUserAccount(email) {
+  let result = await new Promise(async (resolve, reject) => {
+    const user = await db.runQueryWithValuesAsync('SELECT id FROM users WHERE email = $1',
+      [email]).catch(err => { console.log(err) })
+    const deletionRecord = await db.runQueryWithValuesAsync(
+      'SELECT userid FROM account_deletion_queue WHERE userid = $1',
+      [user.rows[0].id]
+    ).catch(err => { console.log(err) })
+    if (deletionRecord.rowCount == 0 && user.rowCount == 1) {
+      resolve("REGISTERED")
+    } else if (deletionRecord.rowCount == 0 && user.rowCount == 0) {
+      resolve("UNREGISTERED")
+    } else {
+      resolve("DELETED")
+    }
+  })
   return result
+}
+
+async function login(email, modelName) {
+  let result = await new Promise((resolve, reject) => {
+    db.runQueryWithValuesAsync("SELECT id FROM users WHERE email = $1",
+      [email])
+      .then(async res => {
+        const uniqueId = generateId(1)
+        const token =
+          await signDeviceAuthToken({ userid: res.rows[0].id, modelName: modelName, id: uniqueId }, null)
+            .catch(err => reject("Failed to login", null))
+        db.runQueryWithValuesAsync(
+          `INSERT INTO device_auth_tokens (userid, token_data, id, expires_at)`
+          + `VALUES ($1, $2, $3, CAST(EXTRACT(epoch FROM NOW()) AS INT)+${process.env.device_jwt_expires_in})`,
+          [res.rows[0].id, { userid: res.rows[0].id, modelName: modelName, id: uniqueId }, uniqueId]
+        )
+          .then(() => {
+            resolve(token)
+          })
+          .catch(err => {
+            console.log(err)
+            reject("Failed to login")
+          })
+      })
+  })
+  return result
+}
+
+exports.deauthorizeDevice = async (user) => {
+  let result = await new Promise((resolve, reject) => {
+    const queries = [
+      {
+        text: "DELETE FROM device_auth_tokens WHERE id = $1 AND userid = $2",
+        values: [user.id, user.userid]
+      },
+      {
+        text: "DELETE FROM push_tokens WHERE device_id = $1 AND userid = $2",
+        values: [user.id, user.userid]
+      }
+    ]
+    db.runTransactionsAsync(queries)
+      .then(res => {
+        resolve()
+      })
+      .catch(err => {
+        reject(err)
+      })
+  })
+  return result;
+}
+
+exports.getAccessToken = async (refreshToken) => {
+  let result = await new Promise((resolve, reject) => {
+    db.runQueryWithValuesAsync(
+      "SELECT token_data, expires_at FROM device_auth_tokens \
+      WHERE id = $1 AND userid = $2",
+      [refreshToken.id, refreshToken.userid]
+    )
+      .then(async res => {
+        if (res.rowCount == 1) {
+          if (res.rows[0].expires_at >= Math.floor(Date.now() / 1000)) {
+            const accessToken = await signAccessToken(res.rows[0].token_data)
+              .catch(err => {
+                reject({ code: "refreshFailed", err: err })
+              })
+            resolve(accessToken)
+          } else {
+            reject({ code: "tokenExpired", err: "Access token expired" })
+          }
+        } else {
+          reject({ code: "tokenExpired", err: "Access token expired" })
+        }
+      })
+      .catch(err => {
+        reject({ code: "db", err: err })
+      })
+  })
+  return result;
 }
 
 function generateActivationCode(userid) {

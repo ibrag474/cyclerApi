@@ -2,7 +2,7 @@ const authModel = require('../models/authModel')
 const { checkProperties } = require('../utils/checkProperties')
 
 exports.loginWithFacebook = (req, res) => {
-    authModel.loginWithFacebook(req.user, (err, result) => {
+    authModel.loginWithFacebook(req.user, req.body, (err, result) => {
         if (!err) {
             res.json({
                 success: {
@@ -13,8 +13,7 @@ exports.loginWithFacebook = (req, res) => {
         } else {
             res.status(401).json({
                 "error": {
-                    "message": err,
-                    "details": response
+                    "message": err
                 }
             })
         }
@@ -23,7 +22,7 @@ exports.loginWithFacebook = (req, res) => {
 
 exports.loginWithGoogle = (req, res) => {
     const body = req.body;
-    authModel.loginWithGoogle(body.idToken)
+    authModel.loginWithGoogle(body)
     .then(result => {
         res.json({
             success: {
@@ -36,6 +35,59 @@ exports.loginWithGoogle = (req, res) => {
         res.status(401).json({
             "error": {
                 "message": err,
+            }
+        });
+    })
+}
+
+exports.getAccessToken = (req, res) => {
+    const refreshToken = req.refreshToken
+    authModel.getAccessToken(refreshToken)
+    .then(token => {
+        res.json({
+            success: {
+                token: token
+            }
+        });
+    })
+    .catch(err => {
+        console.log(err)
+        if (err.code === "tokenExpired") {
+            res.status(401).json({
+                error: {
+                    code: err.code
+                }
+            });
+        } else if (err.code === "refreshFailed") {
+            res.status(500).json({
+                error: {
+                    code: undefined
+                }
+            });
+        } else if (err.code === "db") {
+            res.status(500).json({
+                error: {
+                    code: undefined
+                }
+            });
+        }
+    })
+}
+
+exports.deauthorizeDevice = (req, res) => {
+    authModel.deauthorizeDevice(req.refreshToken)
+    .then(() => {
+        res.json({
+            success: {
+                message: 'Logged out successfully.'
+            }
+        });
+    })
+    .catch(err => {
+        console.log(err)
+        res.status(403).json({
+            "error": {
+                "message": "Failed to logout",
             }
         });
     })

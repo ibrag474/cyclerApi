@@ -9,8 +9,11 @@ db_name=
 db_password=
 db_port=
 
-jwt_secret=
-jwt_expires_in=
+jwt_secret_device=
+device_jwt_expires_in=
+jwt_secret_user_data_download=
+jwt_secret_access_token=
+access_token_jwt_expires_in=
 
 domain_name=
 
@@ -22,7 +25,9 @@ facebook_client_secret=
 
 google_client_id=
 google_client_id_android=
-google_client_id_expo=
+google_client_id_ios=
+google_client_id_expo_android=
+google_client_id_expo_ios=
 
 mapbox_token=
 

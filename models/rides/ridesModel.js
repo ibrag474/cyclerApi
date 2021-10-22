@@ -140,7 +140,7 @@ exports.getStravaRide = async (data) => {
                         })
                 }
                 if (token.rowCount == 1) {
-                    if (Date.now() < token.rows[0].expires_at) {
+                    if (Math.floor(Date.now() / 1000) < token.rows[0].expires_at) {
                         loadRide(token.rows[0].access_token)
                     } else {
                         refreshStravaToken(token.rows[0].refresh_token)
@@ -148,7 +148,7 @@ exports.getStravaRide = async (data) => {
                                 db.runQueryWithValuesAsync(
                                     "UPDATE strava_tokens SET access_token = $1, refresh_token = $2, expires_at = $3 \
                                     WHERE userid = $4",
-                                    [response.access_token, response.refresh_token, (response.expires_at * 1000), data.user.userid]
+                                    [response.access_token, response.refresh_token, response.expires_at, data.user.userid]
                                 )
                                     .then(() => {
                                         loadRide(response.access_token)
@@ -238,7 +238,7 @@ exports.getMyStravaRides = async (user) => {
                         })
                 }
                 if (token.rowCount == 1) {
-                    if (Date.now() < token.rows[0].expires_at) {
+                    if (Math.floor(Date.now() / 1000) < token.rows[0].expires_at) {
                         loadRides(token.rows[0].access_token)
                     } else {
                         refreshStravaToken(token.rows[0].refresh_token)
@@ -246,7 +246,7 @@ exports.getMyStravaRides = async (user) => {
                                 db.runQueryWithValuesAsync(
                                     "UPDATE strava_tokens SET access_token = $1, refresh_token = $2, expires_at = $3 \
                                     WHERE userid = $4",
-                                    [response.access_token, response.refresh_token, (response.expires_at * 1000), user.userid]
+                                    [response.access_token, response.refresh_token, response.expires_at, user.userid]
                                 )
                                     .then(() => {
                                         loadRides(response.access_token)
@@ -277,7 +277,7 @@ exports.postRide = async (data) => {
             data.start_lon = trackpoints[1]
         }
         if (calcDistance(data.lat, data.lon, data.start_lat, data.start_lon) <= 100000) {
-            data.newRideId = generateId()
+            data.newRideId = generateId(11)
             function insertToDb() {
                 const queries = [
                     {
