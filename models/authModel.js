@@ -35,7 +35,7 @@ exports.loginWithFacebook = (userData, body, callback) => {
             callback("Failed to save information", null)
           })
       } else if (status === "DELETED") {
-        reject("Your account is deleted.")
+        callback("Your account is deleted.", null)
       }
     })
 }
