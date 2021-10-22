@@ -2,16 +2,16 @@ const db = require('../utils/db/db')
 const pswdHash = require('../utils/hashPswd')
 const { signDeviceAuthToken, signAccessToken } = require('../utils/jwt/jwt')
 const { generateId } = require('../utils/genId')
+const { resolveObjectURL } = require('buffer')
 
 exports.loginWithFacebook = (userData, body, callback) => {
   userData.email = userData.email.toLowerCase()
-  db.runQueryWithValuesAsync('SELECT id FROM users WHERE email = $1',
-    [userData.email])
-    .then(res => {
-      if (res.rowCount == 1) {
+  checkUserAccount(userData.email)
+    .then(status => {
+      if (status === "REGISTERED") {
         login(userData.email, body.modelName)
           .then(token => callback(false, token)).catch(err => callback(true, "Failed to login"))
-      } else {
+      } else if (status === "UNREGISTERED") {
         //create account and login
         const newUserId = generateId(11)
         const queries = [
@@ -34,6 +34,8 @@ exports.loginWithFacebook = (userData, body, callback) => {
             console.log(err)
             callback("Failed to save information", null)
           })
+      } else if (status === "DELETED") {
+        reject("Your account is deleted.")
       }
     })
 }
@@ -55,13 +57,12 @@ exports.loginWithGoogle = async (body) => {
       .then(ticket => {
         payload = ticket.getPayload();
         payload.email = payload.email.toLowerCase()
-        db.runQueryWithValuesAsync('SELECT id FROM users WHERE email = $1',
-          [payload.email])
-          .then(res => {
-            if (res.rowCount == 1) {
+        checkUserAccount(payload.email)
+          .then(status => {
+            if (status === "REGISTERED") {
               login(payload.email, body.modelName)
                 .then(token => resolve(token)).catch(err => reject("Failed to login"))
-            } else {
+            } else if (status === "UNREGISTERED") {
               //create account and login
               const newUserId = generateId(11)
               const queries = [
@@ -87,12 +88,33 @@ exports.loginWithGoogle = async (body) => {
                   console.log(err)
                   reject("Failed to save information")
                 })
+            } else if (status === "DELETED") {
+              reject("Your account is deleted.")
             }
           })
       })
       .catch(console.error);
   })
   return result;
+}
+
+async function checkUserAccount(email) {
+  let result = await new Promise(async (resolve, reject) => {
+    const user = await db.runQueryWithValuesAsync('SELECT id FROM users WHERE email = $1',
+      [email]).catch(err => { console.log(err) })
+    const deletionRecord = await db.runQueryWithValuesAsync(
+      'SELECT userid FROM account_deletion_queue WHERE userid = $1',
+      [user.rows[0].id]
+    ).catch(err => { console.log(err) })
+    if (deletionRecord.rowCount == 0 && user.rowCount == 1) {
+      resolve("REGISTERED")
+    } else if (deletionRecord.rowCount == 0 && user.rowCount == 0) {
+      resolve("UNREGISTERED")
+    } else {
+      resolve("DELETED")
+    }
+  })
+  return result
 }
 
 async function login(email, modelName) {

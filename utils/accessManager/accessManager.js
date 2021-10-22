@@ -25,19 +25,41 @@ exports.checkToken = (req, res, next) => {
 }
 
 exports.checkRefreshToken = (req, res, next) => {
+	const { runQueryWithValuesAsync } = require("../db/db")
 	const token = req.get('refreshToken')
+
+	function returnTokenExpired(res) {
+		res.status(401).json({
+			error: {
+				expired: true,
+				tokenType: "REFRESH"
+			}
+		})
+	}
+
 	if (token != undefined) {
 		decodeDeviceAuthToken(token, (err, decoded) => {
 			if (!err) {
-				req.refreshToken = decoded
-				next()
+				runQueryWithValuesAsync("SELECT userid FROM device_auth_tokens WHERE id = $1", [decoded.id])
+					.then(data => {
+						if (data.rowCount == 1) {
+							req.refreshToken = decoded
+							next()
+						} else {
+							returnTokenExpired(res)
+						}
+					})
+					.catch(dbErr => {
+						console.log(dbErr)
+						res.status(500).json({
+							error: {
+								message: 'Failed to validate token.'
+							}
+						})
+					})
+
 			} else {
-				res.status(401).json({
-					error: {
-						expired: true,
-						tokenType: "REFRESH"
-					}
-				})
+				returnTokenExpired(res)
 			}
 		})
 	} else {
