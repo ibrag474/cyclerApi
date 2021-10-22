@@ -2,6 +2,8 @@ const express = require('express')
 const router = express.Router()
 const passport = require('passport')
 
+const accessMgr = require('../utils/accessManager/accessManager')
+
 const authController = require('../controllers/authController')
 
 router.post('/login_fb', passport.authenticate('facebook-token', {session: false}), function(req, res, next) {
@@ -12,5 +14,9 @@ router.post('/login_fb', passport.authenticate('facebook-token', {session: false
 }, authController.loginWithFacebook)
 
 router.post('/login_google',  authController.loginWithGoogle)
+
+router.post('/refresh_token', accessMgr.checkRefreshToken, authController.getAccessToken)
+
+router.post('/logout', accessMgr.checkRefreshToken,  authController.deauthorizeDevice)
 
 module.exports = router
