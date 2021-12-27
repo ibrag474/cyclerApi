@@ -1,6 +1,21 @@
 const { decodeDeviceAuthToken, decodeAccessToken } = require('../jwt/jwt')
+const { isSupportedClientVersion } = require('./checkClientVersion')
+
 exports.checkToken = (req, res, next) => {
 	const token = req.get('token')
+	const clientVersion = req.get('clientVersion')
+	
+	if (!isSupportedClientVersion(clientVersion)) {
+		res.status(401).json({
+			error: {
+				expired: true,
+				old_client: true,
+				tokenType: "ACCESS"
+			}
+		})
+		return
+	}
+
 	if (token != undefined) {
 		decodeAccessToken(token, (err, decoded) => {
 			if (!err) {
@@ -27,6 +42,7 @@ exports.checkToken = (req, res, next) => {
 exports.checkRefreshToken = (req, res, next) => {
 	const { runQueryWithValuesAsync } = require("../db/db")
 	const token = req.get('refreshToken')
+	const clientVersion = req.get('clientVersion')
 
 	function returnTokenExpired(res) {
 		res.status(401).json({
@@ -35,6 +51,17 @@ exports.checkRefreshToken = (req, res, next) => {
 				tokenType: "REFRESH"
 			}
 		})
+	}
+
+	if (!isSupportedClientVersion(clientVersion)) {
+		res.status(401).json({
+			error: {
+				expired: true,
+				old_client: true,
+				tokenType: "REFRESH"
+			}
+		})
+		return
 	}
 
 	if (token != undefined) {
