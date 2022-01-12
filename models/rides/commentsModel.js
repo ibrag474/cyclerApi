@@ -78,7 +78,11 @@ exports.postComment = async (data) => {
                                                 notifications.push({
                                                     userid: p.user_id,
                                                     body: "New message in " + rides.rows[0].title + " discussion",
-                                                    data: {type: "newRideComment", url: "cyqler://app/discussion/" + data.rideId}
+                                                    data: {
+                                                        type: "newRideComment",
+                                                        url: "cyqler://app/discussion/" + data.rideId,
+                                                        rideId: data.rideId
+                                                    }
                                                 })
                                             }
                                         })
