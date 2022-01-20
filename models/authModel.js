@@ -101,16 +101,18 @@ async function checkUserAccount(email) {
   let result = await new Promise(async (resolve, reject) => {
     const user = await db.runQueryWithValuesAsync('SELECT id FROM users WHERE email = $1',
       [email]).catch(err => { console.log(err) })
-    const deletionRecord = await db.runQueryWithValuesAsync(
-      'SELECT userid FROM account_deletion_queue WHERE userid = $1',
-      [user.rows[0].id]
-    ).catch(err => { console.log(err) })
-    if (deletionRecord.rowCount == 0 && user.rowCount == 1) {
-      resolve("REGISTERED")
-    } else if (deletionRecord.rowCount == 0 && user.rowCount == 0) {
-      resolve("UNREGISTERED")
+    if (user.rowCount == 1) {
+      const deletionRecord = await db.runQueryWithValuesAsync(
+        'SELECT userid FROM account_deletion_queue WHERE userid = $1',
+        [user.rows[0].id]
+      ).catch(err => { console.log(err) })
+      if (deletionRecord.rowCount == 0) {
+        resolve("REGISTERED")
+      } else {
+        resolve("DELETED")
+      }
     } else {
-      resolve("DELETED")
+      resolve("UNREGISTERED")
     }
   })
   return result
