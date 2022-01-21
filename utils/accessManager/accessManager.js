@@ -66,6 +66,10 @@ exports.checkRefreshToken = (req, res, next) => {
 
 	if (token != undefined) {
 		decodeDeviceAuthToken(token, (err, decoded) => {
+			//delete this check after some time
+			if (!Number.isInteger(decoded.id)) {
+				decoded.id = 0
+			}
 			if (!err) {
 				runQueryWithValuesAsync("SELECT userid FROM device_auth_tokens WHERE id = $1", [decoded.id])
 					.then(data => {
