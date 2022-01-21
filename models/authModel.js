@@ -129,7 +129,11 @@ async function login(email, modelName) {
             .catch(err => reject("Failed to login", null))
         db.runQueryWithValuesAsync(
           `INSERT INTO device_auth_tokens (userid, token_data, id, expires_at)`
-          + `VALUES ($1, $2, $3, CAST(EXTRACT(epoch FROM NOW()) AS INT)+${process.env.device_jwt_expires_in})`,
+          + `VALUES ($1, $2, $3, CAST(EXTRACT(epoch FROM NOW()) AS INT)+${process.env.device_jwt_expires_in}) `
+          + `ON CONFLICT ON CONSTRAINT device_auth_tokens_pkey `
+          + `DO UPDATE SET token_data = $2, ` 
+          + `expires_at = CAST(EXTRACT(epoch FROM NOW()) AS INT)+${process.env.device_jwt_expires_in} `
+          + `WHERE device_auth_tokens.id = $3 AND device_auth_tokens.userid = $1`,
           [res.rows[0].id, { userid: res.rows[0].id, modelName: modelName, id: uniqueId }, uniqueId]
         )
           .then(() => {
