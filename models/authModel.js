@@ -120,21 +120,20 @@ async function checkUserAccount(email) {
 
 async function login(email, modelName) {
   let result = await new Promise((resolve, reject) => {
-    db.runQueryWithValuesAsync("SELECT id FROM users WHERE email = $1",
+    db.runQueryWithValuesAsync(
+      "SELECT u.id, COALESCE(MAX(d.id), 0)+1 AS next_token_id FROM users u \
+      LEFT JOIN device_auth_tokens d ON u.id = d.userid \
+      WHERE u.email = $1 GROUP BY u.id",
       [email])
       .then(async res => {
-        const uniqueId = generateId(1)
+        const nextTokenId = res.rows[0].next_token_id
         const token =
-          await signDeviceAuthToken({ userid: res.rows[0].id, modelName: modelName, id: uniqueId }, null)
+          await signDeviceAuthToken({ userid: res.rows[0].id, modelName: modelName, id: nextTokenId }, null)
             .catch(err => reject("Failed to login", null))
         db.runQueryWithValuesAsync(
           `INSERT INTO device_auth_tokens (userid, token_data, id, expires_at)`
-          + `VALUES ($1, $2, $3, CAST(EXTRACT(epoch FROM NOW()) AS INT)+${process.env.device_jwt_expires_in}) `
-          + `ON CONFLICT ON CONSTRAINT device_auth_tokens_pkey `
-          + `DO UPDATE SET token_data = $2, ` 
-          + `expires_at = CAST(EXTRACT(epoch FROM NOW()) AS INT)+${process.env.device_jwt_expires_in} `
-          + `WHERE device_auth_tokens.id = $3 AND device_auth_tokens.userid = $1`,
-          [res.rows[0].id, { userid: res.rows[0].id, modelName: modelName, id: uniqueId }, uniqueId]
+          + `VALUES ($1, $2, $3, CAST(EXTRACT(epoch FROM NOW()) AS INT)+${process.env.device_jwt_expires_in})`,
+          [res.rows[0].id, { userid: res.rows[0].id, modelName: modelName, id: nextTokenId }, nextTokenId]
         )
           .then(() => {
             resolve(token)
