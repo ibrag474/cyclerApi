@@ -66,33 +66,35 @@ exports.checkRefreshToken = (req, res, next) => {
 
 	if (token != undefined) {
 		decodeDeviceAuthToken(token, (err, decoded) => {
-			//delete this check after some time
-			if (typeof decoded.id == 'undefined') {
-				decoded.id = 0
-			} 
-			if (!Number.isInteger(decoded.id)) {
-				decoded.id = 0
-			}
-			if (!err) {
-				runQueryWithValuesAsync("SELECT userid FROM device_auth_tokens WHERE id = $1", [decoded.id])
-					.then(data => {
-						if (data.rowCount == 1) {
-							req.refreshToken = decoded
-							next()
-						} else {
-							returnTokenExpired(res)
-						}
-					})
-					.catch(dbErr => {
-						console.log(dbErr)
-						res.status(500).json({
-							error: {
-								message: 'Failed to validate token.'
+			try {
+				if (!Number.isInteger(decoded.id)) {
+					returnTokenExpired(res)
+					return
+				}
+				if (!err) {
+					runQueryWithValuesAsync("SELECT userid FROM device_auth_tokens WHERE id = $1", [decoded.id])
+						.then(data => {
+							if (data.rowCount == 1) {
+								req.refreshToken = decoded
+								next()
+							} else {
+								returnTokenExpired(res)
 							}
 						})
-					})
-
-			} else {
+						.catch(dbErr => {
+							console.log(dbErr)
+							res.status(500).json({
+								error: {
+									message: 'Failed to validate token.'
+								}
+							})
+						})
+	
+				} else {
+					returnTokenExpired(res)
+				}
+			} catch (e) {
+				console.info("<CATCHED EXCEPTION>", e, "</CATCHED EXCEPTION>")
 				returnTokenExpired(res)
 			}
 		})
