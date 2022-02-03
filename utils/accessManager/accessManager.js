@@ -67,7 +67,9 @@ exports.checkRefreshToken = (req, res, next) => {
 	if (token != undefined) {
 		decodeDeviceAuthToken(token, (err, decoded) => {
 			//delete this check after some time
-			if (!Number.isInteger(decoded.id) || typeof decoded.id == 'undefined') {
+			if (typeof decoded.id == 'undefined') {
+				decoded.id = 0
+			} else if (!Number.isInteger(decoded.id)) {
 				decoded.id = 0
 			}
 			if (!err) {
