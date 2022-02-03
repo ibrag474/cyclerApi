@@ -69,7 +69,8 @@ exports.checkRefreshToken = (req, res, next) => {
 			//delete this check after some time
 			if (typeof decoded.id == 'undefined') {
 				decoded.id = 0
-			} else if (!Number.isInteger(decoded.id)) {
+			} 
+			if (!Number.isInteger(decoded.id)) {
 				decoded.id = 0
 			}
 			if (!err) {
