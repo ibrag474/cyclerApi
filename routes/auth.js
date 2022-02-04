@@ -15,6 +15,8 @@ router.post('/login_fb', passport.authenticate('facebook-token', {session: false
 
 router.post('/login_google',  authController.loginWithGoogle)
 
+router.post('/login_apple', authController.loginWithApple)
+
 router.post('/refresh_token', accessMgr.checkRefreshToken, authController.getAccessToken)
 
 router.post('/logout', accessMgr.checkRefreshToken,  authController.deauthorizeDevice)
