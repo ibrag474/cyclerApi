@@ -97,6 +97,53 @@ exports.loginWithGoogle = async (body) => {
   return result;
 }
 
+exports.loginWithApple = async (body) => {
+  const { verifyAppleIDToken } = require("../utils/jwt/verifyAppleSignInJWT")
+  let result = await new Promise(async (resolve, reject) => {
+    const payload = await verifyAppleIDToken(body.token)
+      .catch(err => {
+        reject(err)
+      })
+    checkUserAccount(payload.email)
+      .then(status => {
+        if (status === "REGISTERED") {
+          login(payload.email, body.modelName)
+            .then(token => resolve(token)).catch(err => reject("Failed to login"))
+        } else if (status === "UNREGISTERED") {
+          //create account and login
+          const newUserId = generateId(11)
+          const queries = [
+            {
+              text: "INSERT INTO users (id, name, surname, email, reg_date) VALUES($1, $2, $3, $4, NOW())",
+              values: [newUserId, body.givenName, body.familyName, payload.email]
+            },
+            {
+              text: "INSERT INTO user_auth (user_id) VALUES($1)",
+              values: [newUserId]
+            },
+            {
+              text: "INSERT INTO user_settings(user_id) VALUES($1)",
+              values: [newUserId]
+            }
+          ]
+          db.runTransactionsAsync(queries)
+            .then(() => {
+              login(payload.email, body.modelName)
+                .then(token => resolve(token)).catch(err => reject("Failed to login"))
+            })
+            .catch(err => {
+              console.log(err)
+              reject("Failed to save information")
+            })
+        } else if (status === "DELETED") {
+          reject("Your account is deleted.")
+        }
+      })
+      .catch(console.error);
+  })
+  return result;
+}
+
 async function checkUserAccount(email) {
   let result = await new Promise(async (resolve, reject) => {
     const user = await db.runQueryWithValuesAsync('SELECT id FROM users WHERE email = $1',

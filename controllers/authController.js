@@ -40,6 +40,27 @@ exports.loginWithGoogle = (req, res) => {
     })
 }
 
+exports.loginWithApple = (req, res) => {
+    const body = req.body;
+    authModel.loginWithApple(body)
+    .then(result => {
+        res.json({
+            success: {
+                message: 'Logged in successfully.',
+                token: result
+            }
+        });
+    })
+    .catch(err => {
+        console.log(err)
+        res.status(401).json({
+            "error": {
+                "message": "Failed to log you in.",
+            }
+        });
+    })
+}
+
 exports.getAccessToken = (req, res) => {
     const refreshToken = req.refreshToken
     authModel.getAccessToken(refreshToken)
