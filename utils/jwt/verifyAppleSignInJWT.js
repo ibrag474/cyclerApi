@@ -1,31 +1,15 @@
 const jwt = require('jsonwebtoken')
-const fetch = require('node-fetch')
+const jwksClient = require('jwks-rsa');
 
-function TokenIsNotProvidedException(value) {
-    this.value = value;
-    this.message = 'is not a valid token.';
-    this.toString = function () {
-        return this.value + this.message;
-    };
-}
+const client = jwksClient({
+    jwksUri: 'https://appleid.apple.com/auth/keys'
+});
 
-async function getKey(header, callback) {
-    const response = await fetch('https://appleid.apple.com/auth/keys', {
-        method: 'GET',
-        headers: { 'Content-Type': 'application/json' }
+function getKey(header, callback) {
+    client.getSigningKey(header.kid, function (err, key) {
+        var signingKey = key.publicKey || key.rsaPublicKey;
+        callback(null, signingKey);
     })
-    if (response.ok) {
-        const { keys } = await response.json()
-        const key = keys.find(k => k.kid == header.kid)
-        if (key !== undefined) {
-            callback(null, key)
-        } else {
-            callback("No matching public key found.", null)
-        }
-    } else {
-        callback("Failed to get public keys for Apple.", null)
-    }
-
 }
 
 exports.verifyAppleIDToken = async (token) => {
@@ -34,6 +18,7 @@ exports.verifyAppleIDToken = async (token) => {
             token,
             getKey,
             {
+                algorithms: ["RS256"],
                 audience: process.env.apple_sign_in_client_id,
                 iss: "https://appleid.apple.com"
             },
