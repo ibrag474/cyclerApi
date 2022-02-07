@@ -67,11 +67,11 @@ exports.checkRefreshToken = (req, res, next) => {
 	if (token != undefined) {
 		decodeDeviceAuthToken(token, (err, decoded) => {
 			try {
-				if (!Number.isInteger(decoded.id)) {
-					returnTokenExpired(res)
-					return
-				}
 				if (!err) {
+					if (!Number.isInteger(decoded.id)) {
+						returnTokenExpired(res)
+						return
+					}
 					runQueryWithValuesAsync("SELECT userid FROM device_auth_tokens WHERE id = $1", [decoded.id])
 						.then(data => {
 							if (data.rowCount == 1) {
@@ -91,6 +91,7 @@ exports.checkRefreshToken = (req, res, next) => {
 						})
 	
 				} else {
+					console.log(err)
 					returnTokenExpired(res)
 				}
 			} catch (e) {
