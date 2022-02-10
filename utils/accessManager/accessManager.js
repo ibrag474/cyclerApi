@@ -25,7 +25,8 @@ exports.checkToken = (req, res, next) => {
 				res.status(401).json({
 					error: {
 						expired: true,
-						tokenType: "ACCESS"
+						tokenType: "ACCESS",
+						message: "Your access token expired."
 					}
 				})
 			}
