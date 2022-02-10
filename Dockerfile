@@ -1,4 +1,4 @@
-FROM node:14
+FROM node:16
 WORKDIR /home/ibragim/cycler/cycler
 
 # Install app dependencies
