@@ -1,9 +1,9 @@
 const jwt = require('jsonwebtoken')
 
-const deviceAuthSecretKey = process.env.jwt_secret_device
 
 exports.signDeviceAuthToken = async (userData, options) => {
     let result = await new Promise(async (resolve, reject) => {
+        const deviceAuthSecretKey = process.env.jwt_secret_device
         let _options
         if (options == null)
             _options = { expiresIn: Number(process.env.device_jwt_expires_in) }
@@ -17,12 +17,13 @@ exports.signDeviceAuthToken = async (userData, options) => {
 }
 
 exports.decodeDeviceAuthToken = (token, callback) => {
+    const deviceAuthSecretKey = process.env.jwt_secret_device
     jwt.verify(token, deviceAuthSecretKey, callback)
 }
 
-const accessTokenSecretKey = process.env.jwt_secret_access_token
 
 exports.signAccessToken = async (userData) => {
+    const accessTokenSecretKey = process.env.jwt_secret_access_token
     let result = await new Promise(async (resolve, reject) => {
         let _options = { expiresIn: Number(process.env.access_token_jwt_expires_in) }
         jwt.sign(userData, accessTokenSecretKey, _options, (err, token) => {
@@ -34,12 +35,13 @@ exports.signAccessToken = async (userData) => {
 }
 
 exports.decodeAccessToken = (token, callback) => {
+    const accessTokenSecretKey = process.env.jwt_secret_access_token
     jwt.verify(token, accessTokenSecretKey, callback)
 }
 
-const userDataDownloadSecretKey = process.env.jwt_secret_user_data_download
 
 exports.signUserDataDownloadToken = (userData, options, callback) => {
+    const userDataDownloadSecretKey = process.env.jwt_secret_user_data_download
     let _options
     if (options == null)
         _options = { expiresIn: 180 }
@@ -47,8 +49,9 @@ exports.signUserDataDownloadToken = (userData, options, callback) => {
     jwt.sign(userData, userDataDownloadSecretKey, _options, callback)
 }
 
-exports.decodeUserDataDownloadToken = async (token, callback) => {
+exports.decodeUserDataDownloadToken = async (token) => {
     let result = await new Promise((resolve, reject) => {
+        const userDataDownloadSecretKey = process.env.jwt_secret_user_data_download
         jwt.verify(token, userDataDownloadSecretKey, (err, res) => {
             if (!err) resolve(res)
             else reject(err)

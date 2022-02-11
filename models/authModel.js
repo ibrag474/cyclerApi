@@ -174,16 +174,19 @@ async function login(email, modelName) {
       [email])
       .then(async res => {
         const nextTokenId = res.rows[0].next_token_id
-        const token =
+        const refreshToken =
           await signDeviceAuthToken({ userid: res.rows[0].id, modelName: modelName, id: nextTokenId }, null)
             .catch(err => reject("Failed to login", null))
+        const accessToken = 
+          await signAccessToken({ userid: res.rows[0].id, modelName: modelName, id: nextTokenId })
+          .catch(err => { console.log(err); reject("Failed to login") })
         db.runQueryWithValuesAsync(
           `INSERT INTO device_auth_tokens (userid, token_data, id, expires_at)`
           + `VALUES ($1, $2, $3, CAST(EXTRACT(epoch FROM NOW()) AS INT)+${process.env.device_jwt_expires_in})`,
           [res.rows[0].id, { userid: res.rows[0].id, modelName: modelName, id: nextTokenId }, nextTokenId]
         )
           .then(() => {
-            resolve(token)
+            resolve({ refreshToken: refreshToken, accessToken: accessToken })
           })
           .catch(err => {
             console.log(err)
