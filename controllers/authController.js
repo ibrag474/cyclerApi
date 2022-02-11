@@ -7,7 +7,8 @@ exports.loginWithFacebook = (req, res) => {
             res.json({
                 success: {
                     message: 'Logged in successfully.',
-                    token: result
+                    refreshToken: result.refreshToken,
+                    accessToken: result.accessToken
                 }
             })
         } else {
@@ -27,7 +28,8 @@ exports.loginWithGoogle = (req, res) => {
         res.json({
             success: {
                 message: 'Logged in successfully.',
-                token: result
+                refreshToken: result.refreshToken,
+                accessToken: result.accessToken
             }
         });
     })
@@ -47,7 +49,8 @@ exports.loginWithApple = (req, res) => {
         res.json({
             success: {
                 message: 'Logged in successfully.',
-                token: result
+                refreshToken: result.refreshToken,
+                accessToken: result.accessToken
             }
         });
     })
