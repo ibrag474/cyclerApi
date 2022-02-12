@@ -4,12 +4,9 @@ exports.registerPushToken = async data => {
     let result = await new Promise((resolve, reject) => {
         db.runQueryWithValuesAsync(
             'INSERT INTO push_tokens (userid, token, device_id) \
-            VALUES ($1, $2, $3)',
-            /*
-            ON CONFLICT ON CONSTRAINT push_tokens_pkey \
+            VALUES ($1, $2, $3) ON CONFLICT ON CONSTRAINT push_tokens_pkey \
             DO UPDATE SET device_id = $3 \
-            WHERE push_tokens.userid = $1 AND push_tokens.token = $2
-            */
+            WHERE push_tokens.userid = $1 AND push_tokens.token = $2'
             [data.user.userid, data.pushToken, data.user.id])
             .then(res => {
                 resolve()
