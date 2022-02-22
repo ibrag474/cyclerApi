@@ -9,12 +9,30 @@ exports.getPreferences = async (data) => {
 
         db.runQueryAsync(query)
             .then(res => {
-                //remove this check in 2021.07.31
                 if (res.rowCount == 0) {
-                    db.runQueryWithValuesAsync("INSERT INTO user_settings (user_id) VALUES($1)",
-                        [data.userid])
-                        .then(() => {
-                            resolve({})
+                    const defaultNewRideNotifSetting = {
+                        newRideNotif: {
+                            bikeType: null,
+                            groupType: null,
+                            maxStartDist: 100,
+                            avgSpdLow: null,
+                            avgSpdHigh: null,
+                            preferedDistLow: null,
+                            preferedDistHigh: null,
+                            rideTimeLow: null,
+                            rideTimeHigh: null,
+                            rideDateLow: null,
+                            rideDateHigh: null,
+                            wattsKgLow: null,
+                            wattsKgHigh: null,
+                        }
+                    }
+                    db.runQueryWithValuesAsync(
+                        "INSERT INTO user_settings (user_id, prefs) VALUES($1, $2) \
+                        RETURNING prefs",
+                        [data.userid, defaultNewRideNotifSetting])
+                        .then(res => {
+                            resolve(res.rows[0].prefs)
                         })
                         .catch(err => {
                             console.log(err)
