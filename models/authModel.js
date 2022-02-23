@@ -176,7 +176,7 @@ async function login(email, modelName) {
         const nextTokenId = res.rows[0].next_token_id
         const refreshToken =
           await signDeviceAuthToken({ userid: res.rows[0].id, modelName: modelName, id: nextTokenId }, null)
-            .catch(err => { console.log("signDeviceAuthToken:",err); reject("Failed to login", null) })
+            .catch(err => { console.log("signDeviceAuthToken:", err); reject("Failed to login") })
         const accessToken = 
           await signAccessToken({ userid: res.rows[0].id, modelName: modelName, id: nextTokenId })
           .catch(err => { console.log("signAccessToken:", err); reject("Failed to login") })
