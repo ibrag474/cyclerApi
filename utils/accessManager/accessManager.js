@@ -69,19 +69,19 @@ exports.checkRefreshToken = (req, res, next) => {
 		decodeDeviceAuthToken(token, (err, decoded) => {
 			try {
 				if (!err) {
-					console.log(decoded)
 					if (!Number.isInteger(decoded.id)) {
-						console.log("decoded.id is not an integer.")
 						returnTokenExpired(res)
 						return
 					}
-					runQueryWithValuesAsync("SELECT userid FROM device_auth_tokens WHERE id = $1", [decoded.id])
+					runQueryWithValuesAsync(
+						"SELECT userid FROM device_auth_tokens WHERE id = $1 AND userid = $2",
+						[decoded.id, decoded.userid]
+					)
 						.then(data => {
 							if (data.rowCount == 1) {
 								req.refreshToken = decoded
 								next()
 							} else {
-								console.log("No refresh token with provided id in DB.")
 								returnTokenExpired(res)
 							}
 						})
@@ -104,7 +104,6 @@ exports.checkRefreshToken = (req, res, next) => {
 			}
 		})
 	} else {
-		console.log("No device auth token provided.")
 		res.status(401).json({
 			error: {
 				message: 'No token.'
