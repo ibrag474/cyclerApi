@@ -2,9 +2,14 @@ const db = require('../utils/db/db')
 const pswdHash = require('../utils/hashPswd')
 const { signDeviceAuthToken, signAccessToken } = require('../utils/jwt/jwt')
 const { generateId } = require('../utils/genId')
+const { reject } = require('bcrypt/promises')
 
 exports.loginWithFacebook = (userData, body, callback) => {
-  userData.email = userData.email.toLowerCase()
+  if (typeof userData.email === 'string' || userData.email instanceof String) {
+    userData.email = userData.email.toLowerCase()
+  } else {
+    callback("Email address is not provided.", null)
+  }
   checkUserAccount(userData.email)
     .then(status => {
       if (status === "REGISTERED") {
@@ -55,7 +60,11 @@ exports.loginWithGoogle = async (body) => {
     })
       .then(ticket => {
         payload = ticket.getPayload();
-        payload.email = payload.email.toLowerCase()
+        if (typeof payload.email === 'string' || payload.email instanceof String) {
+          payload.email = payload.email.toLowerCase()
+        } else {
+          reject("Email address is not provided.")
+        }
         checkUserAccount(payload.email)
           .then(status => {
             if (status === "REGISTERED") {
@@ -177,9 +186,9 @@ async function login(email, modelName) {
         const refreshToken =
           await signDeviceAuthToken({ userid: res.rows[0].id, modelName: modelName, id: nextTokenId }, null)
             .catch(err => { console.log("signDeviceAuthToken:", err); reject("Failed to login") })
-        const accessToken = 
+        const accessToken =
           await signAccessToken({ userid: res.rows[0].id, modelName: modelName, id: nextTokenId })
-          .catch(err => { console.log("signAccessToken:", err); reject("Failed to login") })
+            .catch(err => { console.log("signAccessToken:", err); reject("Failed to login") })
         db.runQueryWithValuesAsync(
           `INSERT INTO device_auth_tokens (userid, token_data, id, expires_at)`
           + `VALUES ($1, $2, $3, CAST(EXTRACT(epoch FROM NOW()) AS INT)+${process.env.device_jwt_expires_in})`,
@@ -236,10 +245,10 @@ exports.getAccessToken = async (refreshToken) => {
               })
             resolve(accessToken)
           } else {
-            reject({ code: "tokenExpired", err: "Access token expired" })
+            reject({ code: "tokenExpired", err: "Refresh token expired" })
           }
         } else {
-          reject({ code: "tokenExpired", err: "Access token expired" })
+          reject({ code: "tokenExpired", err: "Refresh token expired" })
         }
       })
       .catch(err => {
