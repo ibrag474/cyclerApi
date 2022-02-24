@@ -224,12 +224,20 @@ exports.deleteRide = (req, res) => {
                 })
             })
             .catch(err => {
-                console.log(err)
-                res.status(400).json({
-                    "error": {
-                        "message": "Failed to delete ride.",
-                    }
-                })
+                if (err.message === "participant_exist") {
+                    res.status(400).json({
+                        "error": {
+                            "message": "Rides with participants cannot be deleted.",
+                        }
+                    })
+                } else {
+                    console.log(err)
+                    res.status(400).json({
+                        "error": {
+                            "message": "Failed to delete ride.",
+                        }
+                    })
+                }
             })
     } else {
         res.status(400).json({ error: { message: "Trūksta parametrų" } })
