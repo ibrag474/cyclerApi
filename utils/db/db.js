@@ -43,7 +43,7 @@ exports.runTransactionsAsync = async (queryArray) => {
         resolve(results)
       } catch (e) {
         await client.query('ROLLBACK')
-        reject(e.stack)
+        reject(e)
         throw e
       } finally {
         client.release()
