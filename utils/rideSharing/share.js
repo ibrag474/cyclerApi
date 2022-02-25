@@ -73,13 +73,13 @@ exports.shareRide = (req, res) => {
                                         class="btn btn-green"
                                         href="https://play.google.com/store/apps/details?id=com.cyqler.cyqler"
                                         target="_blank">
-                                        Download for Android
+                                        Get on Google Play
                                     </a>
                                     <a 
                                         class="btn btn-green"
                                         href="https://apps.apple.com/app/cyqler/id1581765840"
                                         target="_blank">
-                                        Download for iOS
+                                        Get on App Store
                                     </a>
                                 </div>
                             </div>
@@ -142,13 +142,13 @@ exports.shareRide = (req, res) => {
                                         class="btn btn-green"
                                         href="https://play.google.com/store/apps/details?id=com.cyqler.cyqler"
                                         target="_blank">
-                                        Download for Android
+                                        Get on Google Play
                                     </a>
                                     <a 
                                         class="btn btn-green"
                                         href="https://apps.apple.com/app/cyqler/id1581765840"
                                         target="_blank">
-                                        Download for iOS
+                                        Get on App Store
                                     </a>
                                 </div>
                             </div>
