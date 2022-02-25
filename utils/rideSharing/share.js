@@ -62,18 +62,24 @@ exports.shareRide = (req, res) => {
                                 class="grey-row rounded-top-corners"
                                 style="margin-top: -20px">
                                 <div class="button-container grey-row">
-                                    <a 
+                                   <a 
                                         class="btn btn-green"
                                         href="cyqler://app/ride/${req.query.id}"
                                         target="_blank"
                                     >
-                                        Open app
+                                        Open in app
                                     </a>
                                     <a 
                                         class="btn btn-green"
                                         href="https://play.google.com/store/apps/details?id=com.cyqler.cyqler"
                                         target="_blank">
-                                        Download app
+                                        Download for Android
+                                    </a>
+                                    <a 
+                                        class="btn btn-green"
+                                        href="https://apps.apple.com/app/cyqler/id1581765840"
+                                        target="_blank">
+                                        Download for iOS
                                     </a>
                                 </div>
                             </div>
@@ -130,13 +136,19 @@ exports.shareRide = (req, res) => {
                                         href="cyqler://app/ride/${req.query.id}"
                                         target="_blank"
                                     >
-                                        Open app
+                                        Open in app
                                     </a>
                                     <a 
                                         class="btn btn-green"
                                         href="https://play.google.com/store/apps/details?id=com.cyqler.cyqler"
                                         target="_blank">
-                                        Download app
+                                        Download for Android
+                                    </a>
+                                    <a 
+                                        class="btn btn-green"
+                                        href="https://apps.apple.com/app/cyqler/id1581765840"
+                                        target="_blank">
+                                        Download for iOS
                                     </a>
                                 </div>
                             </div>
