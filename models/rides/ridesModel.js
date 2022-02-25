@@ -16,7 +16,7 @@ exports.nearbyRides = async (data) => {
             FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = rides.id \
             LEFT JOIN users ON users.id = rides.user_id \
             WHERE CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) <= $3 \
-            AND visibility = 'a' AND date >= NOW() AT TIME ZONE 'UTC'",
+            AND visibility = 'a' AND date >= (NOW() - INTERVAL '15 min') AT TIME ZONE 'UTC'",
             values: [data.lon, data.lat, data.from_me, data.user.userid, data.range]
         }
 
@@ -53,7 +53,7 @@ exports.nearbyRides = async (data) => {
             query.values.push(data.visibility)
         }*/
 
-        query.text += "GROUP BY (rides.id, ride_participants.ride_id, users.name, users,surname) \
+        query.text += " GROUP BY (rides.id, ride_participants.ride_id, users.name, users,surname) \
             HAVING COUNT(ride_participants.status) < participant_limit ORDER BY from_me ASC LIMIT 10 OFFSET $5"
 
         db.runQueryAsync(query)
@@ -171,9 +171,9 @@ exports.getStravaRide = async (data) => {
 
 exports.getMyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
-        let dateFilter = " AND date >= NOW()", ordering = "ASC"
+        let dateFilter = " AND date >= (NOW() - INTERVAL '15 min') AT TIME ZONE 'UTC'", ordering = "ASC"
         if (data.pastRides) {
-            dateFilter = " AND date < NOW()"
+            dateFilter = " AND date < (NOW() - INTERVAL '15 min') AT TIME ZONE 'UTC'"
             ordering = "DESC"
         }
         const query = {
