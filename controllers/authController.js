@@ -58,7 +58,10 @@ exports.loginWithApple = (req, res) => {
         console.log(err)
         res.status(401).json({
             "error": {
-                "message": "Failed to log you in.",
+                "message": "Failed to log you in."
+                + " If you are a first time user, please remove app from" 
+                + " Settings > Apple ID > Password & Security > Apps Using Apple ID"
+                + " and try again.",
             }
         });
     })
