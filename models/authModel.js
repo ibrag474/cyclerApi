@@ -4,6 +4,38 @@ const { signDeviceAuthToken, signAccessToken } = require('../utils/jwt/jwt')
 const { generateId } = require('../utils/genId')
 const { reject } = require('bcrypt/promises')
 
+const DEFAULT_USER_SETTINGS = {
+  "push": true,
+  "team": true,
+  "email": false,
+  "pushEvents": true,
+  "emailEvents": false,
+  "newRideNotif": {
+    "bikeType": null,
+    "avgSpdLow": null,
+    "groupType": null,
+    "avgSpdHigh": null,
+    "wattsKgLow": null,
+    "rideDateLow": null,
+    "rideTimeLow": null,
+    "wattsKgHigh": null,
+    "maxStartDist": 100,
+    "rideDateHigh": null,
+    "rideTimeHigh": null,
+    "preferedDistLow": null,
+    "preferedDistHigh": null
+  },
+  "pushMessages": false,
+  "pushNewRides": true,
+  "emailMessages": false,
+  "emailNewRides": false,
+  "teamPromotions": false,
+  "pushFriendRides": true,
+  "emailFriendRides": false,
+  "pushNewUserInRide": true,
+  "emailNewUserInRide": false
+}
+
 exports.loginWithFacebook = (userData, body, callback) => {
   if (typeof userData.email === 'string' || userData.email instanceof String) {
     userData.email = userData.email.toLowerCase()
@@ -25,8 +57,8 @@ exports.loginWithFacebook = (userData, body, callback) => {
           },
           { text: "INSERT INTO user_auth (user_id) VALUES($1)", values: [newUserId] },
           {
-            text: "INSERT INTO user_settings(user_id) VALUES($1)",
-            values: [newUserId]
+            text: "INSERT INTO user_settings (user_id, prefs) VALUES($1, $2)",
+            values: [newUserId, DEFAULT_USER_SETTINGS]
           }
         ]
         db.runTransactionsAsync(queries)
@@ -83,8 +115,8 @@ exports.loginWithGoogle = async (body) => {
                   values: [newUserId]
                 },
                 {
-                  text: "INSERT INTO user_settings(user_id) VALUES($1)",
-                  values: [newUserId]
+                  text: "INSERT INTO user_settings (user_id, prefs) VALUES($1, $2)",
+                  values: [newUserId, DEFAULT_USER_SETTINGS]
                 }
               ]
               db.runTransactionsAsync(queries)
@@ -131,14 +163,17 @@ exports.loginWithApple = async (body) => {
               values: [newUserId]
             },
             {
-              text: "INSERT INTO user_settings(user_id) VALUES($1)",
-              values: [newUserId]
+              text: "INSERT INTO user_settings (user_id, prefs) VALUES($1, $2)",
+              values: [newUserId, DEFAULT_USER_SETTINGS]
             }
           ]
           db.runTransactionsAsync(queries)
             .then(() => {
               login(payload.email, body.modelName)
-                .then(token => resolve(token)).catch(err => reject("Failed to login"))
+                .then(token => resolve(token))
+                .catch(err => {
+                  console.log(err); reject("Failed to login")
+                })
             })
             .catch(err => {
               console.log(err)
@@ -148,7 +183,7 @@ exports.loginWithApple = async (body) => {
           reject("Your account is deleted.")
         }
       })
-      .catch(console.error);
+      .catch(err => console.error(err));
   })
   return result;
 }
