@@ -3,8 +3,12 @@ const db = require('../utils/db/db')
 exports.getUserPublicProfile = async (data) => {
     let result = await new Promise((resolve, reject) => {
         db.runQueryWithValuesAsync(
-            "SELECT name, surname, about, city, gender, birthdate, reg_date \
-            FROM users WHERE id = $1",
+            "SELECT u.name, u.surname, u.about, u.city, u.gender, u.birthdate, u.reg_date, \
+            parts.participated, rides.created_rides FROM users u LEFT JOIN ( \
+                SELECT user_id, COALESCE(COUNT(*), 0) AS participated FROM ride_participants WHERE user_id = $1 \
+                GROUP BY (user_id)) parts ON parts.user_id = u.id \
+            LEFT JOIN (SELECT user_id, COALESCE(COUNT(*), 0) AS created_rides FROM rides r WHERE user_id = $1 \
+                GROUP BY r.user_id) rides ON rides.user_id = u.id WHERE u.id = $1",
             [data.userid]
         )
         .then(({ rows, rowCount }) => {
