@@ -1,5 +1,28 @@
 const db = require('../utils/db/db')
 
+exports.getUserPublicProfile = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "SELECT name, surname, about, city, gender, birthdate, reg_date \
+            FROM users WHERE id = $1",
+            [data.userid]
+        )
+        .then(({ rows, rowCount }) => {
+            if (rowCount == 1) {
+                resolve(rows[0])
+            } else {
+                reject({
+                    code: "UserNotFound"
+                })
+            }
+        })
+        .catch(err => {
+            reject(err)
+        })
+    })
+    return result
+}
+
 exports.getPreferences = async (data) => {
     let result = await new Promise((resolve, reject) => {
         const query = {
