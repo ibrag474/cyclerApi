@@ -12,6 +12,7 @@ exports.nearbyRides = async (data) => {
             date, title, start_lat, start_lon, participant_limit, COUNT(ride_participants.status) AS participants, \
             CONCAT(users.name, ' ', users.surname) AS author, \
             (SELECT 1 AS member FROM ride_participants WHERE user_id = $4 AND ride_id = rides.id), \
+            (SELECT COUNT(*) as author_rides FROM rides ra WHERE ra.user_id = rides.user_id), \
             CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me \
             FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = rides.id \
             LEFT JOIN users ON users.id = rides.user_id \
@@ -80,21 +81,23 @@ exports.getRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
         const query = [
             {
-                text: "SELECT rides.id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, \
-                    date, title, comment, start_lat, start_lon, trackpoints, source, source_url, visibility, \
-                    participant_limit, ride_participants.status, CONCAT(users.name, ' ', users.surname) AS author, \
-                    watts_kg, \
-                    CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me \
-                    FROM rides \
+                text: "SELECT r.id, r.user_id, r.avg_speed, r.distance, r.duration, r.group_type, r.bike_type, \
+                    r.date, r.title, r.comment, r.start_lat, r.start_lon, r.trackpoints, r.source, r.source_url, \
+                    r.visibility, r.participant_limit, ride_participants.status, \
+                    CONCAT(users.name, ' ', users.surname) AS author, r.watts_kg, \
+                    (SELECT COUNT(*) as author_rides FROM rides ra WHERE ra.user_id = r.user_id), \
+                    CAST(ST_DistanceSphere(ST_MakePoint(r.start_lon, r.start_lat),ST_MakePoint($1, $2)) AS int) AS from_me \
+                    FROM rides r \
                     LEFT JOIN ride_participants ON ride_participants.user_id = $4 AND ride_participants.ride_id = $3 \
-                    LEFT JOIN users ON users.id = rides.user_id \
-                    WHERE rides.id = $3",
+                    LEFT JOIN users ON users.id = r.user_id \
+                    WHERE r.id = $3 GROUP BY (r.id, ride_participants.status, users.id)",
                 values: [data.lon, data.lat, data.id, data.user.userid]
             },
             {
-                text: "SELECT u.id, u.name, u.surname FROM ride_participants AS rp \
+                text: "SELECT u.id, u.name, u.surname, COUNT(r.id) AS created_rides FROM ride_participants AS rp \
                 LEFT JOIN users AS u ON rp.user_id = u.id \
-                WHERE ride_id = $1",
+                LEFT JOIN rides AS r ON u.id = r.user_id \
+                WHERE ride_id = $1 GROUP BY(u.id)",
                 values: [data.id]
             }
         ]
@@ -116,6 +119,28 @@ exports.getRide = async (data) => {
                     .catch(err => {
                         reject(err)
                     })
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
+exports.getRideGpx = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "SELECT trackpoints FROM rides WHERE id = $1 AND visibility = 'a'",
+            [data.id]
+        )
+            .then(({ rows, rowCount }) => {
+                if (rowCount == 1) {
+                    const generateGpxString = require("../../utils/generateGpx")
+                    const gpxString = generateGpxString(rows[0].trackpoints)
+                    resolve(gpxString)
+                } else {
+                    reject({ code: "notFound" })
+                }
             })
             .catch(err => {
                 reject(err)

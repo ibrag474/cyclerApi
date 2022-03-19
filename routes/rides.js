@@ -6,6 +6,7 @@ const commentsController = require('../controllers/rides/commentsController')
 
 router.get('/nearby', ridesController.nearbyRides)
 router.get('/ride', ridesController.getRide)
+router.get('/gpx', ridesController.getRideGpx)
 router.get('/strava-ride', ridesController.getStravaRide)
 router.get('/my', ridesController.getMyRides)
 router.get('/strava-my', ridesController.getMyStravaRides)
