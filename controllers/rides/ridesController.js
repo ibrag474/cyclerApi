@@ -49,6 +49,27 @@ exports.getRide = (req, res) => {
     }
 }
 
+exports.getRideGpx = (req, res) => {
+    const json = req.query
+    const props = ["id"]
+    if (checkProperties(props, json)) {
+        ridesModel.getRideGpx(json)
+            .then(gpxString => {
+                res.attachment('cyqler_export.gpx').send(gpxString);
+            })
+            .catch(err => {
+                console.log(err)
+                res.status(400).json({
+                    "error": {
+                        "message": "Failed to load ride gpx.",
+                    }
+                })
+            })
+    } else {
+        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+    }
+}
+
 exports.getStravaRide = (req, res) => {
     const json = req.query
     json.user = req.user
