@@ -1,6 +1,6 @@
 const supported = [
     "2022.03.01",
-    "2022.03.21"
+    "2022.03.22"
 ]
 
 exports.isSupportedClientVersion = (clientVersion) => {
