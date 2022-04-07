@@ -26,6 +26,29 @@ exports.connectToStrava = (req, res) => {
     }
 }
 
+exports.getUserCountInArea = (req, res) => {
+    const json = req.query
+    const props = ["lat", "lon"]
+    if (checkProperties(props, json)) {
+        userModel.getUserCountInArea(json)
+            .then(data => {
+                res.json({
+                    success: data
+                })
+            })
+            .catch(err => {
+                console.log(err)
+                res.status(400).json({
+                    "error": {
+                        "message": "Failed to count users in area.",
+                    }
+                })
+            })
+    } else {
+        res.status(400).json({ error: { message: "Request has missing parameters!" } })
+    }
+}
+
 exports.getUserPublicProfile = (req, res) => {
     const json = req.query
     const props = ["userid"]
