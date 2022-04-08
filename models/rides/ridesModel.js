@@ -343,7 +343,6 @@ exports.postRide = async (data) => {
                     })
             }
             if (data.source == "free") {
-                //insertToDb()
                 trackpoints = [data.start_lat, data.start_lon, data.start_lat, data.start_lon]
                 uploadFreeRideMap(data.newRideId, trackpoints)
                     .then(() => {

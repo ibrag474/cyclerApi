@@ -50,11 +50,13 @@ exports.sendNewRideNotification = (data) => {
             })
             let notifications = []
             users.forEach(u => {
-                notifications.push({
-                    userid: u.user_id,
-                    body: "You might want to join this ride - " + data.title,
-                    data: { type: "newRide", url: `cyqler://app/ride/${data.newRideId}` }
-                })
+                if (data.user.userid !== u.user_id) {
+                    notifications.push({
+                        userid: u.user_id,
+                        body: "You might want to join this ride - " + data.title,
+                        data: { type: "newRide", url: `cyqler://app/ride/${data.newRideId}` }
+                    })
+                }
             })
             sendNotifications(notifications)
         })
