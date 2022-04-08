@@ -17,10 +17,10 @@ exports.sendNewRideNotification = (data) => {
                     if (data.avg_speed > r.ride_params.avgSpdHigh) res = false
                 }
                 if (r.ride_params.preferedDistLow !== null) {
-                    if (data.distance < r.ride_params.preferedDistLow) res = false
+                    if (data.distance < r.ride_params.preferedDistLow * 1000) res = false
                 }
                 if (r.ride_params.preferedDistHigh !== null) {
-                    if (data.distance > r.ride_params.preferedDistHigh) res = false
+                    if (data.distance > r.ride_params.preferedDistHigh * 1000) res = false
                 }
                 if (r.ride_params.rideTimeLow !== null) {
                     if (new Date(data.date).getHours() < r.ride_params.rideTimeLow) res = false
