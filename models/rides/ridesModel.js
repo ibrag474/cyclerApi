@@ -376,13 +376,13 @@ exports.editRide = async (data) => {
             const query = {
                 text: "UPDATE rides SET avg_speed=$3, distance=$4, duration=$5,\
                     group_type=$6, bike_type=$7, date=$8, title=$9, comment=$10, start_lat=$11, start_lon=$12, \
-                    source=$13, source_url=$14, watts_kg=$15, participant_limit=$16 \
+                    source=$13, source_url=$14, watts_kg=$15, participant_limit=$16, visibility=$17 \
                     WHERE id = $1 AND user_id = $2",
                 values: [
                     data.id, data.user.userid, data.avg_speed, data.distance,
                     data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
                     data.title, data.comment, data.start_lat, data.start_lon,
-                    data.source, data.source_url, data.watts_kg, data.participant_limit
+                    data.source, data.source_url, data.watts_kg, data.participant_limit, data.visibility
                 ]
             }
             db.runQueryAsync(query)
