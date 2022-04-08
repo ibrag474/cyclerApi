@@ -10,7 +10,7 @@ exports.nearbyRides = async (data) => {
         const query = {
             text: "SELECT rides.id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, source, \
             date, title, start_lat, start_lon, participant_limit, COUNT(ride_participants.status) AS participants, \
-            CONCAT(users.name, ' ', users.surname) AS author, \
+            CONCAT(users.name, ' ', users.surname) AS author, rides.views, \
             (SELECT 1 AS member FROM ride_participants WHERE user_id = $4 AND ride_id = rides.id), \
             (SELECT COUNT(*) as author_rides FROM rides ra WHERE ra.user_id = rides.user_id), \
             CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me \
@@ -67,6 +67,10 @@ exports.nearbyRides = async (data) => {
                 db.runQueryWithValuesAsync(
                     "UPDATE users SET user_lat = $1, user_lon = $2 WHERE id = $3",
                     [parseFloat(data.lat).toFixed(3), parseFloat(data.lon).toFixed(3), data.user.userid]
+                )
+                db.runQueryWithValuesAsync(
+                    "UPDATE rides SET views = views + 1 WHERE id IN (SELECT unnest($1::text[]))",
+                    [res.rows.map(r => r.id)]
                 )
                 resolve(res.rows)
             })
@@ -339,7 +343,6 @@ exports.postRide = async (data) => {
                     })
             }
             if (data.source == "free") {
-                //insertToDb()
                 trackpoints = [data.start_lat, data.start_lon, data.start_lat, data.start_lon]
                 uploadFreeRideMap(data.newRideId, trackpoints)
                     .then(() => {
