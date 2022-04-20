@@ -3,6 +3,7 @@ const { generateId } = require('../../utils/genId')
 const { uploadMap, uploadFreeRideMap } = require('../../utils/StaticMapImage')
 const { getObjectSignedUrl, deleteObjects } = require('../../utils/aws')
 const { sendNotifications } = require('../../utils/notifications/pushNotifications')
+const updateRideViews = require('../../utils/rideViewCount')
 
 exports.nearbyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
@@ -10,9 +11,10 @@ exports.nearbyRides = async (data) => {
         const query = {
             text: "SELECT rides.id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, source, \
             date, title, start_lat, start_lon, participant_limit, COUNT(ride_participants.status) AS participants, \
-            CONCAT(users.name, ' ', users.surname) AS author, rides.views, \
+            CONCAT(users.name, ' ', users.surname) AS author, \
             (SELECT 1 AS member FROM ride_participants WHERE user_id = $4 AND ride_id = rides.id), \
             (SELECT COUNT(*) as author_rides FROM rides ra WHERE ra.user_id = rides.user_id), \
+            (SELECT COUNT(*) as views FROM ride_views rv WHERE rv.ride_id = rides.id), \
             CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me \
             FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = rides.id \
             LEFT JOIN users ON users.id = rides.user_id \
@@ -68,10 +70,7 @@ exports.nearbyRides = async (data) => {
                     "UPDATE users SET user_lat = $1, user_lon = $2 WHERE id = $3",
                     [parseFloat(data.lat).toFixed(3), parseFloat(data.lon).toFixed(3), data.user.userid]
                 )
-                db.runQueryWithValuesAsync(
-                    "UPDATE rides SET views = views + 1 WHERE id IN (SELECT unnest($1::text[]))",
-                    [res.rows.map(r => r.id)]
-                )
+                updateRideViews(res.rows.map(r => r.id), data.user.userid)
                 resolve(res.rows)
             })
             .catch(err => {
