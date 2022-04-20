@@ -3,6 +3,7 @@ const { generateId } = require('../../utils/genId')
 const { uploadMap, uploadFreeRideMap } = require('../../utils/StaticMapImage')
 const { getObjectSignedUrl, deleteObjects } = require('../../utils/aws')
 const { sendNotifications } = require('../../utils/notifications/pushNotifications')
+const updateRideViews = require('../../utils/rideViewCount')
 
 exports.nearbyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
@@ -10,9 +11,10 @@ exports.nearbyRides = async (data) => {
         const query = {
             text: "SELECT rides.id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, source, \
             date, title, start_lat, start_lon, participant_limit, COUNT(ride_participants.status) AS participants, \
-            CONCAT(users.name, ' ', users.surname) AS author, rides.views, \
+            CONCAT(users.name, ' ', users.surname) AS author, \
             (SELECT 1 AS member FROM ride_participants WHERE user_id = $4 AND ride_id = rides.id), \
             (SELECT COUNT(*) as author_rides FROM rides ra WHERE ra.user_id = rides.user_id), \
+            (SELECT COUNT(*) as views FROM ride_views rv WHERE rv.ride_id = rides.id), \
             CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me \
             FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = rides.id \
             LEFT JOIN users ON users.id = rides.user_id \
@@ -68,10 +70,7 @@ exports.nearbyRides = async (data) => {
                     "UPDATE users SET user_lat = $1, user_lon = $2 WHERE id = $3",
                     [parseFloat(data.lat).toFixed(3), parseFloat(data.lon).toFixed(3), data.user.userid]
                 )
-                db.runQueryWithValuesAsync(
-                    "UPDATE rides SET views = views + 1 WHERE id IN (SELECT unnest($1::text[]))",
-                    [res.rows.map(r => r.id)]
-                )
+                updateRideViews(res.rows.map(r => r.id), data.user.userid)
                 resolve(res.rows)
             })
             .catch(err => {
@@ -376,13 +375,13 @@ exports.editRide = async (data) => {
             const query = {
                 text: "UPDATE rides SET avg_speed=$3, distance=$4, duration=$5,\
                     group_type=$6, bike_type=$7, date=$8, title=$9, comment=$10, start_lat=$11, start_lon=$12, \
-                    source=$13, source_url=$14, watts_kg=$15, participant_limit=$16 \
+                    source=$13, source_url=$14, watts_kg=$15, participant_limit=$16, visibility=$17 \
                     WHERE id = $1 AND user_id = $2",
                 values: [
                     data.id, data.user.userid, data.avg_speed, data.distance,
                     data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
                     data.title, data.comment, data.start_lat, data.start_lon,
-                    data.source, data.source_url, data.watts_kg, data.participant_limit
+                    data.source, data.source_url, data.watts_kg, data.participant_limit, data.visibility
                 ]
             }
             db.runQueryAsync(query)
