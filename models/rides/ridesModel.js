@@ -201,13 +201,14 @@ exports.getMyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
         let dateFilter = " AND date >= (NOW() - INTERVAL '15 min') AT TIME ZONE 'UTC'", ordering = "ASC"
         if (data.pastRides) {
-            dateFilter = " AND date < (NOW() - INTERVAL '15 min') AT TIME ZONE 'UTC'"
+            dateFilter = ""
             ordering = "DESC"
         }
         const query = {
             text: "SELECT rides.id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, source, \
                 date, title, comment, start_lat, start_lon, COUNT(ride_participants.status) AS participants, \
                 (SELECT 1 AS member FROM ride_participants WHERE user_id = $3 AND ride_id = rides.id), \
+                (SELECT COUNT(*) as views FROM ride_views rv WHERE rv.ride_id = rides.id), \
                 CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me, \
                 CONCAT(users.name, ' ', users.surname) AS author \
                 FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = rides.id \
