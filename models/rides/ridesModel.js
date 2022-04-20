@@ -214,8 +214,9 @@ exports.getMyRides = async (data) => {
                 FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = rides.id \
                 LEFT JOIN users ON users.id = rides.user_id \
                 WHERE (rides.user_id = $3 OR rides.id IN (SELECT ride_id FROM ride_participants WHERE user_id = $3)) \
-                " + dateFilter + " GROUP BY (rides.id, ride_participants.ride_id, users.name, users.surname) ORDER BY date " + ordering,
-            values: [data.lon, data.lat, data.user.userid]
+                " + dateFilter + " GROUP BY (rides.id, ride_participants.ride_id, users.name, users.surname) \
+                ORDER BY date " + ordering + " LIMIT 10 OFFSET $4",
+            values: [data.lon, data.lat, data.user.userid, data.range]
         }
         db.runQueryAsync(query)
             .then(res => {
