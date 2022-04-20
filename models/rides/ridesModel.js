@@ -201,7 +201,7 @@ exports.getMyRides = async (data) => {
     let result = await new Promise((resolve, reject) => {
         let dateFilter = " AND date >= (NOW() - INTERVAL '15 min') AT TIME ZONE 'UTC'", ordering = "ASC"
         if (data.pastRides) {
-            dateFilter = " AND date < (NOW() - INTERVAL '15 min') AT TIME ZONE 'UTC'"
+            dateFilter = ""
             ordering = "DESC"
         }
         const query = {

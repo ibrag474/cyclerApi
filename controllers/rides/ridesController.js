@@ -21,7 +21,7 @@ exports.nearbyRides = (req, res) => {
                 })
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -45,7 +45,7 @@ exports.getRide = (req, res) => {
                 })
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -66,7 +66,7 @@ exports.getRideGpx = (req, res) => {
                 })
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -90,7 +90,7 @@ exports.getStravaRide = (req, res) => {
                 })
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -114,7 +114,7 @@ exports.getMyRides = (req, res) => {
                 })
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -187,7 +187,7 @@ exports.postRide = (req, res) => {
                 }
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -226,7 +226,7 @@ exports.editRide = (req, res) => {
                 }
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -261,7 +261,7 @@ exports.deleteRide = (req, res) => {
                 }
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -296,7 +296,7 @@ exports.joinRide = (req, res) => {
                 }
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -331,6 +331,6 @@ exports.leaveRide = (req, res) => {
                 }
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
