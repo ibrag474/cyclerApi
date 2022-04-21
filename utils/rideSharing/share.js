@@ -56,6 +56,9 @@ exports.shareRide = (req, res) => {
                             <title>Let's ride together | Cyqler</title>
                         </head>
                         <body>
+                            <a class="visit_website_url" 
+                                href="https://cyqler.com"
+                                target="_blank">Visit cyqler.com</a>
                             <img src="${mapUrl}"
                             style="position: relative; width: 100%; z-index: -1"/>
                             <div 
@@ -70,16 +73,16 @@ exports.shareRide = (req, res) => {
                                         Open in app
                                     </a>
                                     <a 
-                                        class="btn btn-green"
+                                        class="btn btn-dark"
                                         href="https://play.google.com/store/apps/details?id=com.cyqler.cyqler"
                                         target="_blank">
-                                        Get on Google Play
+                                        Google Play
                                     </a>
                                     <a 
-                                        class="btn btn-green"
+                                        class="btn btn-dark"
                                         href="https://apps.apple.com/app/cyqler/id1581765840"
                                         target="_blank">
-                                        Get on App Store
+                                        App Store
                                     </a>
                                 </div>
                             </div>
@@ -139,16 +142,16 @@ exports.shareRide = (req, res) => {
                                         Open in app
                                     </a>
                                     <a 
-                                        class="btn btn-green"
+                                        class="btn btn-dark"
                                         href="https://play.google.com/store/apps/details?id=com.cyqler.cyqler"
                                         target="_blank">
-                                        Get on Google Play
+                                        Google Play
                                     </a>
                                     <a 
-                                        class="btn btn-green"
+                                        class="btn btn-dark"
                                         href="https://apps.apple.com/app/cyqler/id1581765840"
                                         target="_blank">
-                                        Get on App Store
+                                        App Store
                                     </a>
                                 </div>
                             </div>

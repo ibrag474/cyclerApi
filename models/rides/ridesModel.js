@@ -11,7 +11,7 @@ exports.nearbyRides = async (data) => {
         const query = {
             text: "SELECT rides.id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, source, \
             date, title, start_lat, start_lon, participant_limit, COUNT(ride_participants.status) AS participants, \
-            CONCAT(users.name, ' ', users.surname) AS author, \
+            CONCAT(users.name, ' ', users.surname) AS author, highlight, \
             (SELECT 1 AS member FROM ride_participants WHERE user_id = $4 AND ride_id = rides.id), \
             (SELECT COUNT(*) as author_rides FROM rides ra WHERE ra.user_id = rides.user_id), \
             (SELECT COUNT(*) as views FROM ride_views rv WHERE rv.ride_id = rides.id), \
@@ -332,13 +332,14 @@ exports.postRide = async (data) => {
                     {
                         text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
                     bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date, source, source_url, \
-                    watts_kg, visibility, participant_limit) \
-                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW() AT TIME ZONE 'UTC', $14, $15, $16, $17, $18)",
+                    watts_kg, visibility, participant_limit, highlight) \
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW() AT TIME ZONE 'UTC', $14, $15, $16, $17, $18, $19)",
                         values: [
                             data.newRideId, data.user.userid, data.avg_speed, data.distance,
                             data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
                             data.title, data.comment, data.start_lat, data.start_lon, trackpoints, data.source,
-                            data.source_url, data.watts_kg, data.visibility, data.participant_limit
+                            data.source_url, data.watts_kg, data.visibility, data.participant_limit, 
+                            data.user.permissions.includes("highlight_ride")
                         ]
                     },
                     {
