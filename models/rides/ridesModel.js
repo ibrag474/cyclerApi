@@ -57,7 +57,7 @@ exports.nearbyRides = async (data) => {
         }*/
 
         query.text += " GROUP BY (rides.id, ride_participants.ride_id, users.name, users,surname) \
-            HAVING COUNT(ride_participants.status) < participant_limit ORDER BY from_me ASC LIMIT 10 OFFSET $5"
+            HAVING COUNT(ride_participants.status) < participant_limit ORDER BY date ASC LIMIT 10 OFFSET $5"
 
         db.runQueryAsync(query)
             .then(res => {
