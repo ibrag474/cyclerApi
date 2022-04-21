@@ -49,6 +49,32 @@ exports.getRide = (req, res) => {
     }
 }
 
+exports.getRideParticipants = (req, res) => {
+    const json = req.query
+    json.user = req.user
+    const props = ["id"]
+    if (checkProperties(props, json)) {
+        ridesModel.getRideParticipants(json)
+            .then(participants => {
+                res.json({
+                    ride: {
+                        participants: participants
+                    }
+                })
+            })
+            .catch(err => {
+                console.log(err)
+                res.status(400).json({
+                    "error": {
+                        "message": "Failed to load ride participants.",
+                    }
+                })
+            })
+    } else {
+        res.status(400).json({ error: { message: "Missing parameters." } })
+    }
+}
+
 exports.getRideGpx = (req, res) => {
     const json = req.query
     const props = ["id"]
