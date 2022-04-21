@@ -1,6 +1,6 @@
 const db = require('../utils/db/db')
 
-exports.registerPushToken = async data => {
+exports.registerPushToken = async (data) => {
     let result = await new Promise((resolve, reject) => {
         db.runQueryWithValuesAsync(
             'INSERT INTO push_tokens (userid, token, device_id) \

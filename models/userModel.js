@@ -1,5 +1,49 @@
 const db = require('../utils/db/db')
 
+exports.getUserCountInArea = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "SELECT count(id) AS users_in_area FROM users \
+            WHERE CAST(ST_DistanceSphere(ST_MakePoint(user_lon, user_lat),ST_MakePoint($1, $2)) AS int) <= 100000",
+            [data.lon, data.lat]
+        )
+            .then(({ rows }) => {
+                resolve(rows[0])
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
+exports.getUserPublicProfile = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "SELECT u.name, u.surname, u.about, u.city, u.gender, u.birthdate, u.reg_date, \
+            parts.participated, rides.created_rides FROM users u LEFT JOIN ( \
+                SELECT user_id, COALESCE(COUNT(*), 0) AS participated FROM ride_participants WHERE user_id = $1 \
+                GROUP BY (user_id)) parts ON parts.user_id = u.id \
+            LEFT JOIN (SELECT user_id, COALESCE(COUNT(*), 0) AS created_rides FROM rides r WHERE user_id = $1 \
+                GROUP BY r.user_id) rides ON rides.user_id = u.id WHERE u.id = $1",
+            [data.userid]
+        )
+            .then(({ rows, rowCount }) => {
+                if (rowCount == 1) {
+                    resolve(rows[0])
+                } else {
+                    reject({
+                        code: "UserNotFound"
+                    })
+                }
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
 exports.getPreferences = async (data) => {
     let result = await new Promise((resolve, reject) => {
         const query = {
@@ -9,12 +53,30 @@ exports.getPreferences = async (data) => {
 
         db.runQueryAsync(query)
             .then(res => {
-                //remove this check in 2021.07.31
                 if (res.rowCount == 0) {
-                    db.runQueryWithValuesAsync("INSERT INTO user_settings (user_id) VALUES($1)",
-                        [data.userid])
-                        .then(() => {
-                            resolve({})
+                    const defaultNewRideNotifSetting = {
+                        newRideNotif: {
+                            bikeType: null,
+                            groupType: null,
+                            maxStartDist: 100,
+                            avgSpdLow: null,
+                            avgSpdHigh: null,
+                            preferedDistLow: null,
+                            preferedDistHigh: null,
+                            rideTimeLow: null,
+                            rideTimeHigh: null,
+                            rideDateLow: null,
+                            rideDateHigh: null,
+                            wattsKgLow: null,
+                            wattsKgHigh: null,
+                        }
+                    }
+                    db.runQueryWithValuesAsync(
+                        "INSERT INTO user_settings (user_id, prefs) VALUES($1, $2) \
+                        RETURNING prefs",
+                        [data.userid, defaultNewRideNotifSetting])
+                        .then(res => {
+                            resolve(res.rows[0].prefs)
                         })
                         .catch(err => {
                             console.log(err)

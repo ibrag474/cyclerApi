@@ -7,7 +7,8 @@ exports.loginWithFacebook = (req, res) => {
             res.json({
                 success: {
                     message: 'Logged in successfully.',
-                    token: result
+                    refreshToken: result.refreshToken,
+                    accessToken: result.accessToken
                 }
             })
         } else {
@@ -27,7 +28,8 @@ exports.loginWithGoogle = (req, res) => {
         res.json({
             success: {
                 message: 'Logged in successfully.',
-                token: result
+                refreshToken: result.refreshToken,
+                accessToken: result.accessToken
             }
         });
     })
@@ -35,6 +37,31 @@ exports.loginWithGoogle = (req, res) => {
         res.status(401).json({
             "error": {
                 "message": err,
+            }
+        });
+    })
+}
+
+exports.loginWithApple = (req, res) => {
+    const body = req.body;
+    authModel.loginWithApple(body)
+    .then(result => {
+        res.json({
+            success: {
+                message: 'Logged in successfully.',
+                refreshToken: result.refreshToken,
+                accessToken: result.accessToken
+            }
+        });
+    })
+    .catch(err => {
+        console.log(err)
+        res.status(401).json({
+            "error": {
+                "message": "Failed to log you in."
+                + " If you are a first time user, please remove app from" 
+                + " Settings > Apple ID > Password & Security > Apps Using Apple ID"
+                + " and try again.",
             }
         });
     })

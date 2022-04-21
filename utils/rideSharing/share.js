@@ -56,24 +56,33 @@ exports.shareRide = (req, res) => {
                             <title>Let's ride together | Cyqler</title>
                         </head>
                         <body>
+                            <a class="visit_website_url" 
+                                href="https://cyqler.com"
+                                target="_blank">Visit cyqler.com</a>
                             <img src="${mapUrl}"
                             style="position: relative; width: 100%; z-index: -1"/>
                             <div 
                                 class="grey-row rounded-top-corners"
                                 style="margin-top: -20px">
                                 <div class="button-container grey-row">
-                                    <a 
+                                   <a 
                                         class="btn btn-green"
                                         href="cyqler://app/ride/${req.query.id}"
                                         target="_blank"
                                     >
-                                        Open app
+                                        Open in app
                                     </a>
                                     <a 
-                                        class="btn btn-green"
+                                        class="btn btn-dark"
                                         href="https://play.google.com/store/apps/details?id=com.cyqler.cyqler"
                                         target="_blank">
-                                        Download app
+                                        Google Play
+                                    </a>
+                                    <a 
+                                        class="btn btn-dark"
+                                        href="https://apps.apple.com/app/cyqler/id1581765840"
+                                        target="_blank">
+                                        App Store
                                     </a>
                                 </div>
                             </div>
@@ -130,13 +139,19 @@ exports.shareRide = (req, res) => {
                                         href="cyqler://app/ride/${req.query.id}"
                                         target="_blank"
                                     >
-                                        Open app
+                                        Open in app
                                     </a>
                                     <a 
-                                        class="btn btn-green"
+                                        class="btn btn-dark"
                                         href="https://play.google.com/store/apps/details?id=com.cyqler.cyqler"
                                         target="_blank">
-                                        Download app
+                                        Google Play
+                                    </a>
+                                    <a 
+                                        class="btn btn-dark"
+                                        href="https://apps.apple.com/app/cyqler/id1581765840"
+                                        target="_blank">
+                                        App Store
                                     </a>
                                 </div>
                             </div>

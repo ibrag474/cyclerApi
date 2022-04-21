@@ -21,7 +21,7 @@ exports.nearbyRides = (req, res) => {
                 })
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -45,7 +45,54 @@ exports.getRide = (req, res) => {
                 })
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
+    }
+}
+
+exports.getRideParticipants = (req, res) => {
+    const json = req.query
+    json.user = req.user
+    const props = ["id"]
+    if (checkProperties(props, json)) {
+        ridesModel.getRideParticipants(json)
+            .then(participants => {
+                res.json({
+                    ride: {
+                        participants: participants
+                    }
+                })
+            })
+            .catch(err => {
+                console.log(err)
+                res.status(400).json({
+                    "error": {
+                        "message": "Failed to load ride participants.",
+                    }
+                })
+            })
+    } else {
+        res.status(400).json({ error: { message: "Missing parameters." } })
+    }
+}
+
+exports.getRideGpx = (req, res) => {
+    const json = req.query
+    const props = ["id"]
+    if (checkProperties(props, json)) {
+        ridesModel.getRideGpx(json)
+            .then(gpxString => {
+                res.attachment('cyqler_export.gpx').send(gpxString);
+            })
+            .catch(err => {
+                console.log(err)
+                res.status(400).json({
+                    "error": {
+                        "message": "Failed to load ride gpx.",
+                    }
+                })
+            })
+    } else {
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -69,7 +116,7 @@ exports.getStravaRide = (req, res) => {
                 })
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -93,7 +140,7 @@ exports.getMyRides = (req, res) => {
                 })
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -166,7 +213,7 @@ exports.postRide = (req, res) => {
                 }
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -205,7 +252,7 @@ exports.editRide = (req, res) => {
                 }
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -224,15 +271,23 @@ exports.deleteRide = (req, res) => {
                 })
             })
             .catch(err => {
-                console.log(err)
-                res.status(400).json({
-                    "error": {
-                        "message": "Failed to delete ride.",
-                    }
-                })
+                if (err.message === "participant_exist") {
+                    res.status(400).json({
+                        "error": {
+                            "message": "Rides with participants cannot be deleted.",
+                        }
+                    })
+                } else {
+                    console.log(err)
+                    res.status(400).json({
+                        "error": {
+                            "message": "Failed to delete ride.",
+                        }
+                    })
+                }
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -267,7 +322,7 @@ exports.joinRide = (req, res) => {
                 }
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
 
@@ -302,6 +357,6 @@ exports.leaveRide = (req, res) => {
                 }
             })
     } else {
-        res.status(400).json({ error: { message: "Trūksta parametrų" } })
+        res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }

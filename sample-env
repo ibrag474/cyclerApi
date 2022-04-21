@@ -29,6 +29,8 @@ google_client_id_ios=
 google_client_id_expo_android=
 google_client_id_expo_ios=
 
+apple_sign_in_kid=
+
 mapbox_token=
 
 aws_access_key=

@@ -25,7 +25,8 @@ exports.checkToken = (req, res, next) => {
 				res.status(401).json({
 					error: {
 						expired: true,
-						tokenType: "ACCESS"
+						tokenType: "ACCESS",
+						message: "Your access token expired."
 					}
 				})
 			}
@@ -66,30 +67,39 @@ exports.checkRefreshToken = (req, res, next) => {
 
 	if (token != undefined) {
 		decodeDeviceAuthToken(token, (err, decoded) => {
-			//delete this check after some time
-			if (!Number.isInteger(decoded.id)) {
-				decoded.id = 0
-			}
-			if (!err) {
-				runQueryWithValuesAsync("SELECT userid FROM device_auth_tokens WHERE id = $1", [decoded.id])
-					.then(data => {
-						if (data.rowCount == 1) {
-							req.refreshToken = decoded
-							next()
-						} else {
-							returnTokenExpired(res)
-						}
-					})
-					.catch(dbErr => {
-						console.log(dbErr)
-						res.status(500).json({
-							error: {
-								message: 'Failed to validate token.'
+			try {
+				if (!err) {
+					if (!Number.isInteger(decoded.id)) {
+						returnTokenExpired(res)
+						return
+					}
+					runQueryWithValuesAsync(
+						"SELECT userid FROM device_auth_tokens WHERE id = $1 AND userid = $2",
+						[decoded.id, decoded.userid]
+					)
+						.then(data => {
+							if (data.rowCount == 1) {
+								req.refreshToken = decoded
+								next()
+							} else {
+								returnTokenExpired(res)
 							}
 						})
-					})
-
-			} else {
+						.catch(dbErr => {
+							console.log(dbErr)
+							res.status(500).json({
+								error: {
+									message: 'Failed to validate token.'
+								}
+							})
+						})
+	
+				} else {
+					console.log(err)
+					returnTokenExpired(res)
+				}
+			} catch (e) {
+				console.info("<CATCHED EXCEPTION>", e, "</CATCHED EXCEPTION>")
 				returnTokenExpired(res)
 			}
 		})

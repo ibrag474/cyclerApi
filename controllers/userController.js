@@ -1,7 +1,6 @@
 const userModel = require('../models/userModel')
 const { checkProperties } = require('../utils/checkProperties')
 
-
 exports.connectToStrava = (req, res) => {
     const json = req.body
     json.user = req.user
@@ -24,6 +23,60 @@ exports.connectToStrava = (req, res) => {
             })
     } else {
         res.status(400).json({ error: { message: "Trūksta parametrų" } })
+    }
+}
+
+exports.getUserCountInArea = (req, res) => {
+    const json = req.query
+    const props = ["lat", "lon"]
+    if (checkProperties(props, json)) {
+        userModel.getUserCountInArea(json)
+            .then(data => {
+                res.json({
+                    success: data
+                })
+            })
+            .catch(err => {
+                console.log(err)
+                res.status(400).json({
+                    "error": {
+                        "message": "Failed to count users in area.",
+                    }
+                })
+            })
+    } else {
+        res.status(400).json({ error: { message: "Request has missing parameters!" } })
+    }
+}
+
+exports.getUserPublicProfile = (req, res) => {
+    const json = req.query
+    const props = ["userid"]
+    if (checkProperties(props, json)) {
+        userModel.getUserPublicProfile(json)
+            .then(user => {
+                res.json({
+                    user: user
+                })
+            })
+            .catch(err => {
+                if (err.code === "UserNotFound") {
+                    res.status(404).json({
+                        "error": {
+                            "message": "User profile not found.",
+                        }
+                    })
+                } else {
+                    console.log(err)
+                    res.status(400).json({
+                        "error": {
+                            "message": "Failed to load user profile.",
+                        }
+                    })
+                }
+            })
+    } else {
+        res.status(400).json({ error: { message: "Request has missing parameters!" } })
     }
 }
 

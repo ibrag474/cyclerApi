@@ -2,9 +2,46 @@ const db = require('../utils/db/db')
 const pswdHash = require('../utils/hashPswd')
 const { signDeviceAuthToken, signAccessToken } = require('../utils/jwt/jwt')
 const { generateId } = require('../utils/genId')
+const { reject } = require('bcrypt/promises')
+
+const DEFAULT_USER_SETTINGS = {
+  "push": true,
+  "team": true,
+  "email": false,
+  "pushEvents": true,
+  "emailEvents": false,
+  "newRideNotif": {
+    "bikeType": null,
+    "avgSpdLow": null,
+    "groupType": null,
+    "avgSpdHigh": null,
+    "wattsKgLow": null,
+    "rideDateLow": null,
+    "rideTimeLow": null,
+    "wattsKgHigh": null,
+    "maxStartDist": 100,
+    "rideDateHigh": null,
+    "rideTimeHigh": null,
+    "preferedDistLow": null,
+    "preferedDistHigh": null
+  },
+  "pushMessages": false,
+  "pushNewRides": true,
+  "emailMessages": false,
+  "emailNewRides": false,
+  "teamPromotions": false,
+  "pushFriendRides": true,
+  "emailFriendRides": false,
+  "pushNewUserInRide": true,
+  "emailNewUserInRide": false
+}
 
 exports.loginWithFacebook = (userData, body, callback) => {
-  userData.email = userData.email.toLowerCase()
+  if (typeof userData.email === 'string' || userData.email instanceof String) {
+    userData.email = userData.email.toLowerCase()
+  } else {
+    callback("Email address is not provided.", null)
+  }
   checkUserAccount(userData.email)
     .then(status => {
       if (status === "REGISTERED") {
@@ -20,8 +57,8 @@ exports.loginWithFacebook = (userData, body, callback) => {
           },
           { text: "INSERT INTO user_auth (user_id) VALUES($1)", values: [newUserId] },
           {
-            text: "INSERT INTO user_settings(user_id) VALUES($1)",
-            values: [newUserId]
+            text: "INSERT INTO user_settings (user_id, prefs) VALUES($1, $2)",
+            values: [newUserId, DEFAULT_USER_SETTINGS]
           }
         ]
         db.runTransactionsAsync(queries)
@@ -55,7 +92,11 @@ exports.loginWithGoogle = async (body) => {
     })
       .then(ticket => {
         payload = ticket.getPayload();
-        payload.email = payload.email.toLowerCase()
+        if (typeof payload.email === 'string' || payload.email instanceof String) {
+          payload.email = payload.email.toLowerCase()
+        } else {
+          reject("Email address is not provided.")
+        }
         checkUserAccount(payload.email)
           .then(status => {
             if (status === "REGISTERED") {
@@ -74,8 +115,8 @@ exports.loginWithGoogle = async (body) => {
                   values: [newUserId]
                 },
                 {
-                  text: "INSERT INTO user_settings(user_id) VALUES($1)",
-                  values: [newUserId]
+                  text: "INSERT INTO user_settings (user_id, prefs) VALUES($1, $2)",
+                  values: [newUserId, DEFAULT_USER_SETTINGS]
                 }
               ]
               db.runTransactionsAsync(queries)
@@ -93,6 +134,56 @@ exports.loginWithGoogle = async (body) => {
           })
       })
       .catch(console.error);
+  })
+  return result;
+}
+
+exports.loginWithApple = async (body) => {
+  const { verifyAppleIDToken } = require("../utils/jwt/verifyAppleSignInJWT")
+  let result = await new Promise(async (resolve, reject) => {
+    const payload = await verifyAppleIDToken(body.token)
+      .catch(err => {
+        reject(err)
+      })
+    checkUserAccount(payload.email)
+      .then(status => {
+        if (status === "REGISTERED") {
+          login(payload.email, body.modelName)
+            .then(token => resolve(token)).catch(err => reject("Failed to login"))
+        } else if (status === "UNREGISTERED") {
+          //create account and login
+          const newUserId = generateId(11)
+          const queries = [
+            {
+              text: "INSERT INTO users (id, name, surname, email, reg_date) VALUES($1, $2, $3, $4, NOW())",
+              values: [newUserId, body.givenName, body.familyName, payload.email]
+            },
+            {
+              text: "INSERT INTO user_auth (user_id) VALUES($1)",
+              values: [newUserId]
+            },
+            {
+              text: "INSERT INTO user_settings (user_id, prefs) VALUES($1, $2)",
+              values: [newUserId, DEFAULT_USER_SETTINGS]
+            }
+          ]
+          db.runTransactionsAsync(queries)
+            .then(() => {
+              login(payload.email, body.modelName)
+                .then(token => resolve(token))
+                .catch(err => {
+                  console.log(err); reject("Failed to login")
+                })
+            })
+            .catch(err => {
+              console.log(err)
+              reject("Failed to save information")
+            })
+        } else if (status === "DELETED") {
+          reject("Your account is deleted.")
+        }
+      })
+      .catch(err => console.error(err));
   })
   return result;
 }
@@ -121,22 +212,37 @@ async function checkUserAccount(email) {
 async function login(email, modelName) {
   let result = await new Promise((resolve, reject) => {
     db.runQueryWithValuesAsync(
-      "SELECT u.id, COALESCE(MAX(d.id), 0)+1 AS next_token_id FROM users u \
-      LEFT JOIN device_auth_tokens d ON u.id = d.userid \
-      WHERE u.email = $1 GROUP BY u.id",
+      "SELECT u.id, COALESCE(MAX(d.id), 0)+1 AS next_token_id, \
+        array(SELECT key FROM permissions ps WHERE ps.id IN \
+        (SELECT unnest(rl.permissions))) AS permission_keys FROM users u \
+        LEFT JOIN device_auth_tokens d ON u.id = d.userid \
+        LEFT JOIN user_roles ur ON ur.user_id = u.id \
+        LEFT JOIN roles rl ON rl.id = ur.role_id \
+        WHERE u.email = $1 GROUP BY u.id, rl.permissions",
       [email])
       .then(async res => {
         const nextTokenId = res.rows[0].next_token_id
-        const token =
-          await signDeviceAuthToken({ userid: res.rows[0].id, modelName: modelName, id: nextTokenId }, null)
-            .catch(err => reject("Failed to login", null))
+        const device_token_data = { 
+          userid: res.rows[0].id, 
+          modelName: modelName, 
+          id: nextTokenId,
+        }
+        let access_token_data = Object.assign({}, device_token_data)
+        access_token_data.permissions = res.rows[0].permission_keys
+        const refreshToken =
+          await signDeviceAuthToken(device_token_data, null)
+            .catch(err => { console.log("signDeviceAuthToken:", err); reject("Failed to login") })
+          //add permissions only to access token, UPDATE access refresh function too!
+          const accessToken =
+          await signAccessToken(access_token_data)
+            .catch(err => { console.log("signAccessToken:", err); reject("Failed to login") })
         db.runQueryWithValuesAsync(
           `INSERT INTO device_auth_tokens (userid, token_data, id, expires_at)`
           + `VALUES ($1, $2, $3, CAST(EXTRACT(epoch FROM NOW()) AS INT)+${process.env.device_jwt_expires_in})`,
-          [res.rows[0].id, { userid: res.rows[0].id, modelName: modelName, id: nextTokenId }, nextTokenId]
+          [res.rows[0].id, device_token_data, nextTokenId]
         )
           .then(() => {
-            resolve(token)
+            resolve({ refreshToken: refreshToken, accessToken: accessToken })
           })
           .catch(err => {
             console.log(err)
@@ -173,23 +279,30 @@ exports.deauthorizeDevice = async (user) => {
 exports.getAccessToken = async (refreshToken) => {
   let result = await new Promise((resolve, reject) => {
     db.runQueryWithValuesAsync(
-      "SELECT token_data, expires_at FROM device_auth_tokens \
-      WHERE id = $1 AND userid = $2",
+      "SELECT token_data, expires_at, \
+        array(SELECT key FROM permissions ps WHERE ps.id IN \
+        (SELECT unnest(rl.permissions))) AS permission_keys FROM device_auth_tokens dat \
+        LEFT JOIN user_roles ur ON ur.user_id = $2 \
+        LEFT JOIN roles rl ON rl.id = ur.role_id \
+        WHERE dat.id = $1 AND dat.userid = $2 \
+        GROUP BY dat.token_data, dat.expires_at, rl.permissions",
       [refreshToken.id, refreshToken.userid]
     )
       .then(async res => {
         if (res.rowCount == 1) {
           if (res.rows[0].expires_at >= Math.floor(Date.now() / 1000)) {
-            const accessToken = await signAccessToken(res.rows[0].token_data)
+            let token_data = res.rows[0].token_data
+            token_data.permissions = res.rows[0].permission_keys
+            const accessToken = await signAccessToken(token_data)
               .catch(err => {
                 reject({ code: "refreshFailed", err: err })
               })
             resolve(accessToken)
           } else {
-            reject({ code: "tokenExpired", err: "Access token expired" })
+            reject({ code: "tokenExpired", err: "Refresh token expired" })
           }
         } else {
-          reject({ code: "tokenExpired", err: "Access token expired" })
+          reject({ code: "tokenExpired", err: "Refresh token expired" })
         }
       })
       .catch(err => {

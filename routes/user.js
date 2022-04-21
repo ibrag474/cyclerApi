@@ -4,6 +4,8 @@ const router = express.Router()
 const userController = require('../controllers/userController')
 
 router.get('/settings', userController.getPreferences)
+router.get('/nearby', userController.getUserCountInArea)
+router.get('/profile', userController.getUserPublicProfile)
 
 router.post('/connect_strava', userController.connectToStrava)
 
