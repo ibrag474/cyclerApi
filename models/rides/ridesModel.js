@@ -11,7 +11,7 @@ exports.nearbyRides = async (data) => {
         const query = {
             text: "SELECT rides.id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, source, \
             date, title, start_lat, start_lon, participant_limit, COUNT(ride_participants.status) AS participants, \
-            CONCAT(users.name, ' ', users.surname) AS author, \
+            CONCAT(users.name, ' ', users.surname) AS author, highlight, \
             (SELECT 1 AS member FROM ride_participants WHERE user_id = $4 AND ride_id = rides.id), \
             (SELECT COUNT(*) as author_rides FROM rides ra WHERE ra.user_id = rides.user_id), \
             (SELECT COUNT(*) as views FROM ride_views rv WHERE rv.ride_id = rides.id), \
@@ -57,7 +57,7 @@ exports.nearbyRides = async (data) => {
         }*/
 
         query.text += " GROUP BY (rides.id, ride_participants.ride_id, users.name, users,surname) \
-            HAVING COUNT(ride_participants.status) < participant_limit ORDER BY from_me ASC LIMIT 10 OFFSET $5"
+            HAVING COUNT(ride_participants.status) < participant_limit ORDER BY date ASC LIMIT 10 OFFSET $5"
 
         db.runQueryAsync(query)
             .then(res => {
@@ -122,6 +122,25 @@ exports.getRide = async (data) => {
                     .catch(err => {
                         reject(err)
                     })
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
+exports.getRideParticipants = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "SELECT u.name, u.surname, u.email, u.phone FROM ride_participants rp \
+            INNER JOIN rides r ON r.id = $1 \
+            INNER JOIN users u ON u.id = rp.user_id \
+            WHERE rp.ride_id = $1 AND r.user_id = $2",
+            [data.id, data.user.userid]
+        )
+            .then(({ rows }) => {
+                resolve(rows)
             })
             .catch(err => {
                 reject(err)
@@ -214,8 +233,9 @@ exports.getMyRides = async (data) => {
                 FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = rides.id \
                 LEFT JOIN users ON users.id = rides.user_id \
                 WHERE (rides.user_id = $3 OR rides.id IN (SELECT ride_id FROM ride_participants WHERE user_id = $3)) \
-                " + dateFilter + " GROUP BY (rides.id, ride_participants.ride_id, users.name, users.surname) ORDER BY date " + ordering,
-            values: [data.lon, data.lat, data.user.userid]
+                " + dateFilter + " GROUP BY (rides.id, ride_participants.ride_id, users.name, users.surname) \
+                ORDER BY date " + ordering + " LIMIT 10 OFFSET $4",
+            values: [data.lon, data.lat, data.user.userid, data.range]
         }
         db.runQueryAsync(query)
             .then(res => {
@@ -312,13 +332,14 @@ exports.postRide = async (data) => {
                     {
                         text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
                     bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date, source, source_url, \
-                    watts_kg, visibility, participant_limit) \
-                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW() AT TIME ZONE 'UTC', $14, $15, $16, $17, $18)",
+                    watts_kg, visibility, participant_limit, highlight) \
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW() AT TIME ZONE 'UTC', $14, $15, $16, $17, $18, $19)",
                         values: [
                             data.newRideId, data.user.userid, data.avg_speed, data.distance,
                             data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
                             data.title, data.comment, data.start_lat, data.start_lon, trackpoints, data.source,
-                            data.source_url, data.watts_kg, data.visibility, data.participant_limit
+                            data.source_url, data.watts_kg, data.visibility, data.participant_limit, 
+                            data.user.permissions.includes("highlight_ride")
                         ]
                     },
                     {
