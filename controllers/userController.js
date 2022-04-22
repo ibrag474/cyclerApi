@@ -37,7 +37,7 @@ exports.getUserCountInArea = (req, res) => {
                 })
             })
             .catch(err => {
-                console.log(err)
+                console.log("get /user/nearby", err)
                 res.status(400).json({
                     "error": {
                         "message": "Failed to count users in area.",
