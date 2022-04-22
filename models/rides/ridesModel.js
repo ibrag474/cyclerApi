@@ -133,7 +133,7 @@ exports.getRide = async (data) => {
 exports.getRideParticipants = async (data) => {
     let result = await new Promise((resolve, reject) => {
         db.runQueryWithValuesAsync(
-            "SELECT u.name, u.surname, u.email, u.phone FROM ride_participants rp \
+            "SELECT u.name, u.surname FROM ride_participants rp \
             INNER JOIN rides r ON r.id = $1 \
             INNER JOIN users u ON u.id = rp.user_id \
             WHERE rp.ride_id = $1 AND r.user_id = $2",
