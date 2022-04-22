@@ -13,7 +13,7 @@ exports.nearbyRides = (req, res) => {
                 })
             })
             .catch(err => {
-                console.log(err)
+                console.log("get /rides/nearby", err)
                 res.status(400).json({
                     "error": {
                         "message": "Failed to load rides.",
