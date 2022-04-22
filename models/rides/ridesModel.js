@@ -338,7 +338,7 @@ exports.postRide = async (data) => {
                             data.newRideId, data.user.userid, data.avg_speed, data.distance,
                             data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
                             data.title, data.comment, data.start_lat, data.start_lon, trackpoints, data.source,
-                            data.source_url, data.watts_kg, data.visibility, data.participant_limit, 
+                            data.source_url, data.watts_kg, data.visibility, data.participant_limit,
                             data.user.permissions.includes("highlight_ride")
                         ]
                     },
@@ -393,34 +393,30 @@ exports.postRide = async (data) => {
 exports.editRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
         const calcDistance = require('../../utils/haversine').haversine
-        if (calcDistance(data.lat, data.lon, data.start_lat, data.start_lon) <= 100000) {
-            const query = {
-                text: "UPDATE rides SET avg_speed=$3, distance=$4, duration=$5,\
+        const query = {
+            text: "UPDATE rides SET avg_speed=$3, distance=$4, duration=$5,\
                     group_type=$6, bike_type=$7, date=$8, title=$9, comment=$10, start_lat=$11, start_lon=$12, \
                     source=$13, source_url=$14, watts_kg=$15, participant_limit=$16, visibility=$17 \
                     WHERE id = $1 AND user_id = $2",
-                values: [
-                    data.id, data.user.userid, data.avg_speed, data.distance,
-                    data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
-                    data.title, data.comment, data.start_lat, data.start_lon,
-                    data.source, data.source_url, data.watts_kg, data.participant_limit, data.visibility
-                ]
-            }
-            db.runQueryAsync(query)
-                .then(({ rowCount }) => {
-                    if (rowCount == 1) {
-                        resolve()
-                    } else {
-                        reject("editRide: UPDATE rowCount = 0")
-                    }
-
-                })
-                .catch(err => {
-                    reject(err)
-                })
-        } else {
-            reject({ code: "startTooFar", msg: "You can only create rides in 100km radius around you." })
+            values: [
+                data.id, data.user.userid, data.avg_speed, data.distance,
+                data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
+                data.title, data.comment, data.start_lat, data.start_lon,
+                data.source, data.source_url, data.watts_kg, data.participant_limit, data.visibility
+            ]
         }
+        db.runQueryAsync(query)
+            .then(({ rowCount }) => {
+                if (rowCount == 1) {
+                    resolve()
+                } else {
+                    reject("editRide: UPDATE rowCount = 0")
+                }
+
+            })
+            .catch(err => {
+                reject(err)
+            })
     })
     return result
 }
