@@ -189,7 +189,6 @@ exports.postRide = (req, res) => {
                 })
             })
             .catch(err => {
-                console.log(err)
                 if (err.code === "startTooFar") {
                     res.status(400).json({
                         "error": {
@@ -204,7 +203,15 @@ exports.postRide = (req, res) => {
                             "message": err.msg,
                         }
                     })
+                } else if (err.code === "noTitleErr") {
+                    res.status(400).json({
+                        "error": {
+                            "code": err.code,
+                            "message": err.msg,
+                        }
+                    })
                 } else {
+                    console.log(err)
                     res.status(400).json({
                         "error": {
                             "message": "Failed to post ride.",
@@ -235,7 +242,6 @@ exports.editRide = (req, res) => {
                 })
             })
             .catch(err => {
-                console.log(err)
                 if (err.code === "startTooFar") {
                     res.status(400).json({
                         "error": {
@@ -243,7 +249,22 @@ exports.editRide = (req, res) => {
                             "message": err.msg,
                         }
                     })
+                } else if (err.code === "noTitleErr") {
+                    res.status(400).json({
+                        "error": {
+                            "code": err.code,
+                            "message": err.msg,
+                        }
+                    })
+                } else if (err.code === "editPastRideErr") {
+                    res.status(400).json({
+                        "error": {
+                            "code": err.code,
+                            "message": err.msg,
+                        }
+                    })
                 } else {
+                    console.log(err)
                     res.status(400).json({
                         "error": {
                             "message": "Failed to edit ride.",
