@@ -325,6 +325,10 @@ exports.postRide = async (data) => {
             data.start_lat = trackpoints[0]
             data.start_lon = trackpoints[1]
         }
+        if (data.title.length == 0) {
+            reject({ code: "noTitleErr", msg: "Untitled rides are prohibited!" })
+            return
+        }
         if (calcDistance(data.lat, data.lon, data.start_lat, data.start_lon) <= 100000) {
             data.newRideId = generateId(11)
             function insertToDb() {
@@ -392,27 +396,45 @@ exports.postRide = async (data) => {
 
 exports.editRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
-        const calcDistance = require('../../utils/haversine').haversine
-        const query = {
-            text: "UPDATE rides SET avg_speed=$3, distance=$4, duration=$5,\
+        if (data.title.length == 0) {
+            reject({ code: "noTitleErr", msg: "Untitled rides are prohibited!" })
+            return
+        }
+        db.runQueryWithValuesAsync(
+            "SELECT date FROM rides WHERE id = $1 AND user_id = $2 AND date > NOW()",
+            [data.id, data.user.userid]
+        )
+            .then(({ rowCount }) => {
+                if (rowCount == 1) {
+                    const calcDistance = require('../../utils/haversine').haversine
+                    const query = {
+                        text: "UPDATE rides SET avg_speed=$3, distance=$4, duration=$5,\
                     group_type=$6, bike_type=$7, date=$8, title=$9, comment=$10, start_lat=$11, start_lon=$12, \
                     source=$13, source_url=$14, watts_kg=$15, participant_limit=$16, visibility=$17 \
                     WHERE id = $1 AND user_id = $2",
-            values: [
-                data.id, data.user.userid, data.avg_speed, data.distance,
-                data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
-                data.title, data.comment, data.start_lat, data.start_lon,
-                data.source, data.source_url, data.watts_kg, data.participant_limit, data.visibility
-            ]
-        }
-        db.runQueryAsync(query)
-            .then(({ rowCount }) => {
-                if (rowCount == 1) {
-                    resolve()
-                } else {
-                    reject("editRide: UPDATE rowCount = 0")
-                }
+                        values: [
+                            data.id, data.user.userid, data.avg_speed, data.distance,
+                            data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
+                            data.title, data.comment, data.start_lat, data.start_lon,
+                            data.source, data.source_url, data.watts_kg, data.participant_limit, data.visibility
+                        ]
+                    }
+                    db.runQueryAsync(query)
+                        .then(({ rowCount }) => {
+                            if (rowCount == 1) {
+                                resolve()
+                            } else {
+                                reject("editRide: UPDATE rowCount = 0")
+                            }
 
+                        })
+                        .catch(err => {
+                            reject(err)
+                        })
+                } else {
+                    reject({ code: "editPastRideErr", msg: "History cannot be overwritten!" })
+                    return
+                }
             })
             .catch(err => {
                 reject(err)
