@@ -181,10 +181,11 @@ exports.postRide = (req, res) => {
     ]
     if (checkProperties(props, json)) {
         ridesModel.postRide(json)
-            .then(rides => {
+            .then(ride => {
                 res.json({
                     success: {
-                        message: "Ride posted."
+                        message: "Ride posted.",
+                        newRideId: ride.newRideId
                     }
                 })
             })
