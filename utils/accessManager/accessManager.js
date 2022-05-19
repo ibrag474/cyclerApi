@@ -4,7 +4,6 @@ const { isSupportedClientVersion } = require('./checkClientVersion')
 exports.checkToken = (req, res, next) => {
 	const token = req.get('token')
 	const clientVersion = req.get('clientVersion')
-	
 	if (!isSupportedClientVersion(clientVersion)) {
 		res.status(401).json({
 			error: {
