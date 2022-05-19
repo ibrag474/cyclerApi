@@ -357,7 +357,7 @@ exports.postRide = async (data) => {
                         const { sendNewRideNotification } =
                             require("../../utils/notifications/newRideFilteredNotifications")
                         sendNewRideNotification(data)
-                        resolve()
+                        resolve({ newRideId: data.newRideId })
                     })
                     .catch(err => {
                         deleteObjects([

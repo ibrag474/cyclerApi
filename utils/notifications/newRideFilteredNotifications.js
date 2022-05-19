@@ -1,5 +1,5 @@
 const { getNewRideNotifPrefs } = require('../../models/userModel')
-const { sendNotifications } = require('../../utils/notifications/pushNotifications')
+const { sendNotification } = require('../../utils/notifications/pushNotifications')
 const calcDistance = require('../../utils/haversine').haversine
 
 exports.sendNewRideNotification = (data) => {
@@ -48,17 +48,17 @@ exports.sendNewRideNotification = (data) => {
                 }
                 return res
             })
-            let notifications = []
+            let notification = {
+                userIds: [],
+                body: "You might want to join this ride - " + data.title,
+                data: { type: "newRide", url: `cyqler://app/ride/${data.newRideId}` }
+            }
             users.forEach(u => {
                 if (data.user.userid !== u.user_id) {
-                    notifications.push({
-                        userid: u.user_id,
-                        body: "You might want to join this ride - " + data.title,
-                        data: { type: "newRide", url: `cyqler://app/ride/${data.newRideId}` }
-                    })
+                    notification.userIds.push(u.user_id)
                 }
             })
-            sendNotifications(notifications)
+            sendNotification(notification)
         })
         .catch(err => {
             console.log(err)
