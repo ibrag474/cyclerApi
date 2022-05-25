@@ -17,17 +17,27 @@ exports.getStravaToken = async (code) => {
 }
 
 exports.refreshStravaToken = async (refresh_token) => {
-    const response = await fetch(
-        `${STRAVA_URL}/oauth/token`
-        + `?client_id=${process.env.strava_client_id}`
-        + `&client_secret=${process.env.strava_client_secret}`
-        + `&grant_type=refresh_token`
-        + `&refresh_token=${refresh_token}`,
-        {
-            method: 'POST',
+    const promise = await new Promise(async (resolve, reject) => {
+        const response = await fetch(
+            `${STRAVA_URL}/oauth/token`
+            + `?client_id=${process.env.strava_client_id}`
+            + `&client_secret=${process.env.strava_client_secret}`
+            + `&grant_type=refresh_token`
+            + `&refresh_token=${refresh_token}`,
+            {
+                method: 'POST',
+            }
+        )
+        
+        const responseJson = await response.json()
+
+        if (response.status == 400) {
+            reject({ status: response.status, response: responseJson })
+        } else {
+            resolve(responseJson)
         }
-    )
-    return response.json()
+    })
+    return promise
 }
 
 exports.getStravaAthleteRoutes = async (athleteId, access_token) => {

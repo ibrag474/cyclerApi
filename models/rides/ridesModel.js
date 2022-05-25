@@ -304,6 +304,15 @@ exports.getMyStravaRides = async (user) => {
                                         reject(err)
                                     })
                             })
+                            .catch(err => {
+                                if (err.status == 400) {
+                                    err.response.errors.forEach(e => {
+                                        if (e.field === "refresh_token") deleteStravaToken()
+                                    })
+                                } else {
+                                    reject(err)
+                                }
+                            })
                     }
                 } else {
                     reject({ code: "strvNotConn", msg: "Strava account is not connected" })
@@ -356,7 +365,8 @@ exports.postRide = async (data) => {
                     .then(() => {
                         const { sendNewRideNotification } =
                             require("../../utils/notifications/newRideFilteredNotifications")
-                        sendNewRideNotification(data)
+                        if (data.visibility !== 'h')
+                            sendNewRideNotification(data)
                         resolve({ newRideId: data.newRideId })
                     })
                     .catch(err => {
