@@ -20,7 +20,7 @@ function generateGeoJson(trackpoints) {
     if (trackpoints.length >= 2)
         for (let i = 0; i < trackpoints.length; i += 2)
             coords.push([trackpoints[i], trackpoints[i + 1]])
-    return encodeURIComponent(JSON.stringify(createGeoJson(coords, 0.0001)))
+    return encodeURIComponent(JSON.stringify(createGeoJson(coords)))
 }
 
 exports.uploadMap = async (rideId, trackpoints, onlyMin) => {
