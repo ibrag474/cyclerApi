@@ -87,7 +87,8 @@ exports.loginWithGoogle = async (body) => {
         process.env.google_client_id_android,
         process.env.google_client_id_ios,
         process.env.google_client_id_expo_android,
-        process.env.google_client_id_expo_ios
+        process.env.google_client_id_expo_ios,
+        process.env.expo_client_id
       ],
     })
       .then(ticket => {
