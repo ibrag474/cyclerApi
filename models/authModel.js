@@ -2,7 +2,6 @@ const db = require('../utils/db/db')
 const pswdHash = require('../utils/hashPswd')
 const { signDeviceAuthToken, signAccessToken } = require('../utils/jwt/jwt')
 const { generateId } = require('../utils/genId')
-const { reject } = require('bcrypt/promises')
 
 const DEFAULT_USER_SETTINGS = {
   "push": true,
@@ -87,7 +86,8 @@ exports.loginWithGoogle = async (body) => {
         process.env.google_client_id_android,
         process.env.google_client_id_ios,
         process.env.google_client_id_expo_android,
-        process.env.google_client_id_expo_ios
+        process.env.google_client_id_expo_ios,
+        process.env.expo_client_id
       ],
     })
       .then(ticket => {

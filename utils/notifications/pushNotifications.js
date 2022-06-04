@@ -1,8 +1,27 @@
 const { Expo } = require('expo-server-sdk')
 const { getPushTokens, unregisterPushToken } = require('../../models/notificationsModel')
 const { getMultipleUserPreferences } = require('../../models/userModel')
+const fetch = require('node-fetch')
 
 let expo = new Expo()
+
+//Currently does not support notification types
+exports.sendThroughNTService = (notification) => {
+    fetch(
+        `${process.env.notification_service_base_url}/notifications/send`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ notification: notification })
+    })
+    .then(async response => {
+        if (response.status != 200) {
+            console.log(await response.json())
+        } 
+    })
+    .catch(err => { console.error(err) })
+}
 
 exports.sendNotification = async (notification, type) => {
     let messages = [];
@@ -58,7 +77,7 @@ exports.sendNotification = async (notification, type) => {
         }
     }
 }
-
+//type is used to check if user prefers to get this type of notifications
 //sendNotifications([{userid: 'oMtFKsXCmJB', body: "Testing notifications", data: {some: "data"}}])
 exports.sendNotifications = async (notifications, type) => {
     let messages = [];
