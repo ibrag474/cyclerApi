@@ -1,7 +1,6 @@
 const simplify = require('simplify-geojson')
 
-exports.createGeoJson = (trackpoints, precision) => {
-    let simpPrecision = precision
+exports.createGeoJson = (trackpoints) => {
     let geoJson = {
         type: "FeatureCollection",
         features: [
@@ -39,10 +38,48 @@ exports.createGeoJson = (trackpoints, precision) => {
             parseFloat(trackpoints[i][0])
         ])
     }
-    let simplified = simplify(geoJson, precision)
-    while (encodeURIComponent(JSON.stringify(simplified)).length > 7500) {
-        simpPrecision *= 10
-        simplified = simplify(geoJson, simpPrecision)
-    }    
+
+    let simplified = null
+    let simpTargetLo = 7700
+    let simpTargetHi = 7990
+
+    let epsilonLo = 0.1
+    let epsilonHi = 0.00001
+    let epsilonMid
+
+    let simpLo = simplify(geoJson, epsilonLo)
+    let simpHi = simplify(geoJson, epsilonHi)
+    let simpMid
+
+    if (!(encodeURIComponent(JSON.stringify(simpLo)).length <= simpTargetLo
+        && simpTargetHi <= encodeURIComponent(JSON.stringify(simpHi)).length)) {
+        throw new Error(`Initial epsilon need expanding.\n  epsilonLo ${epsilonLo} returns ${simpLo.length}\n  epsilonHi ${epsilonHi} returns ${simpHi.length}`)
+    }
+
+    
+    let iterations = 0
+
+    do {
+
+        epsilonMid = (epsilonLo + epsilonHi) / 2
+        simpMid = simplify(geoJson, epsilonMid)
+
+        if (encodeURIComponent(JSON.stringify(simpMid)).length < simpTargetLo) {
+            if (iterations % 30 == 0) {
+                simpTargetLo -= 100
+            }
+            epsilonLo = epsilonMid
+        } else if (simpTargetHi < encodeURIComponent(JSON.stringify(simpMid)).length) {
+            epsilonHi = epsilonMid
+        } else {
+            simplified = simpMid
+            break
+        }
+
+        iterations++
+
+    } while (encodeURIComponent(JSON.stringify(simpMid)).length < simpTargetLo
+        || simpTargetHi < encodeURIComponent(JSON.stringify(simpMid)).length)
+    
     return simplified
 }
