@@ -1,6 +1,7 @@
 const { getNewRideNotifPrefs } = require('../../models/userModel')
 const { sendNotification } = require('../../utils/notifications/pushNotifications')
 const calcDistance = require('../../utils/haversine').haversine
+const { addToNotificationQueue } = require("./queueNotification")
 
 exports.sendNewRideNotification = (data) => {
     getNewRideNotifPrefs()
@@ -58,7 +59,11 @@ exports.sendNewRideNotification = (data) => {
                     notification.userIds.push(u.user_id)
                 }
             })
-            sendNotification(notification)
+            if ((new Date(data.date) - Date.now()) < 86400000) {
+                sendNotification(notification)
+            } else {
+                addToNotificationQueue(notification.userIds, 1)
+            }
         })
         .catch(err => {
             console.log(err)
