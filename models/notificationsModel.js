@@ -47,3 +47,19 @@ exports.getPushTokens = async (userids) => {
     })
     return result
 }
+
+exports.getRideNotificationsAmount = async (userid) => {
+    let promise = await new Promise((resolve, reject) => {
+    db.runQueryWithValuesAsync(
+        "SELECT COUNT(*) AS amount FROM notifications \
+        WHERE date BETWEEN NOW() - INTERVAL '24 HOURS' AND NOW() AND userid = $1",
+        [userid])
+        .then(({ rows }) => {
+            resolve(rows[0].amount)
+        })
+        .catch(err => {
+            reject(err)
+        })
+    })
+    return promise
+}
