@@ -51,11 +51,14 @@ exports.createGeoJson = (trackpoints) => {
     let simpHi = simplify(geoJson, epsilonHi)
     let simpMid
 
+    if (encodeURIComponent(JSON.stringify(geoJson)).length < 7900) {
+        return geoJson
+    }
+
     if (!(encodeURIComponent(JSON.stringify(simpLo)).length <= simpTargetLo
         && simpTargetHi <= encodeURIComponent(JSON.stringify(simpHi)).length)) {
         throw new Error(`Initial epsilon need expanding.\n  epsilonLo ${epsilonLo} returns ${simpLo.length}\n  epsilonHi ${epsilonHi} returns ${simpHi.length}`)
     }
-
     
     let iterations = 0
 
