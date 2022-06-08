@@ -36,3 +36,5 @@ mapbox_token=
 aws_access_key=
 aws_secret_key=
 map_thumb_obj_key=
+
+notification_service_base_url=
