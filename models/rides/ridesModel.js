@@ -11,7 +11,7 @@ exports.nearbyRides = async (data) => {
         const query = {
             text: "SELECT rides.id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, source, \
             date, title, start_lat, start_lon, participant_limit, COUNT(ride_participants.status) AS participants, \
-            CONCAT(users.name, ' ', users.surname) AS author, highlight, \
+            CONCAT(users.name, ' ', users.surname) AS author, highlight, difficulty, ride_type, \
             (SELECT 1 AS member FROM ride_participants WHERE user_id = $4 AND ride_id = rides.id), \
             (SELECT COUNT(*) as author_rides FROM rides ra WHERE ra.user_id = rides.user_id), \
             (SELECT COUNT(*) as views FROM ride_views rv WHERE rv.ride_id = rides.id), \
@@ -86,7 +86,7 @@ exports.getRide = async (data) => {
             {
                 text: "SELECT r.id, r.user_id, r.avg_speed, r.distance, r.duration, r.group_type, r.bike_type, \
                     r.date, r.title, r.comment, r.start_lat, r.start_lon, r.trackpoints, r.source, r.source_url, \
-                    r.visibility, r.participant_limit, ride_participants.status, \
+                    r.visibility, r.difficulty, r.ride_type, r.participant_limit, ride_participants.status, \
                     CONCAT(users.name, ' ', users.surname) AS author, r.watts_kg, \
                     (SELECT COUNT(*) as author_rides FROM rides ra WHERE ra.user_id = r.user_id), \
                     CAST(ST_DistanceSphere(ST_MakePoint(r.start_lon, r.start_lat),ST_MakePoint($1, $2)) AS int) AS from_me \
@@ -345,14 +345,14 @@ exports.postRide = async (data) => {
                     {
                         text: "INSERT INTO rides (id, user_id, avg_speed, distance, duration, group_type,\
                     bike_type, date, title, comment, start_lat, start_lon, trackpoints, post_date, source, source_url, \
-                    watts_kg, visibility, participant_limit, highlight) \
-                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW() AT TIME ZONE 'UTC', $14, $15, $16, $17, $18, $19)",
+                    watts_kg, visibility, participant_limit, highlight, difficulty, ride_type) \
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW() AT TIME ZONE 'UTC', $14, $15, $16, $17, $18, $19, $20, $21)",
                         values: [
                             data.newRideId, data.user.userid, data.avg_speed, data.distance,
                             data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
                             data.title, data.comment, data.start_lat, data.start_lon, trackpoints, data.source,
                             data.source_url, data.watts_kg, data.visibility, data.participant_limit,
-                            data.user.permissions.includes("highlight_ride")
+                            data.user.permissions.includes("highlight_ride"), data.difficulty, data.ride_type
                         ]
                     },
                     {
@@ -420,13 +420,14 @@ exports.editRide = async (data) => {
                     const query = {
                         text: "UPDATE rides SET avg_speed=$3, distance=$4, duration=$5,\
                     group_type=$6, bike_type=$7, date=$8, title=$9, comment=$10, start_lat=$11, start_lon=$12, \
-                    source=$13, source_url=$14, watts_kg=$15, participant_limit=$16, visibility=$17 \
-                    WHERE id = $1 AND user_id = $2",
+                    source=$13, source_url=$14, watts_kg=$15, participant_limit=$16, visibility=$17, difficulty=$18, \
+                    ride_type=$19 WHERE id = $1 AND user_id = $2",
                         values: [
                             data.id, data.user.userid, data.avg_speed, data.distance,
                             data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
                             data.title, data.comment, data.start_lat, data.start_lon,
-                            data.source, data.source_url, data.watts_kg, data.participant_limit, data.visibility
+                            data.source, data.source_url, data.watts_kg, data.participant_limit, data.visibility, 
+                            data.difficulty, data.ride_type
                         ]
                     }
                     db.runQueryAsync(query)
