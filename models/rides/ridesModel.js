@@ -104,6 +104,7 @@ exports.getRide = async (data) => {
                 values: [data.id]
             }
         ]
+        //Will need to remove particpants list and leave participants number only
         db.runQueryAsync(query[0])
             .then(ride => {
                 if (ride.rows[0].status == null) ride.rows[0].status = 'n'
@@ -136,8 +137,8 @@ exports.getRideParticipants = async (data) => {
             "SELECT u.id, u.name, u.surname FROM ride_participants rp \
             INNER JOIN rides r ON r.id = $1 \
             INNER JOIN users u ON u.id = rp.user_id \
-            WHERE rp.ride_id = $1 AND r.user_id = $2",
-            [data.id, data.user.userid]
+            WHERE rp.ride_id = $1",
+            [data.id]
         )
             .then(({ rows }) => {
                 resolve(rows)
