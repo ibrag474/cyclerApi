@@ -19,7 +19,8 @@ exports.nearbyRides = async (data) => {
             FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = rides.id \
             LEFT JOIN users ON users.id = rides.user_id \
             WHERE CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) <= $3 \
-            AND visibility = 'a' AND date >= (NOW() - INTERVAL '15 min') AT TIME ZONE 'UTC'",
+            AND visibility = 'a' AND date >= (NOW() - INTERVAL '15 min') AT TIME ZONE 'UTC' \
+            AND $4 NOT IN(SELECT user_id FROM ride_participants WHERE ride_id = rides.id)",
             values: [data.lon, data.lat, data.from_me, data.user.userid, data.range]
         }
 
@@ -61,6 +62,7 @@ exports.nearbyRides = async (data) => {
 
         db.runQueryAsync(query)
             .then(res => {
+                //res.rows = res.rows.filter(r => r.user_id != data.user.userid)
                 res.rows = res.rows.map(r => {
                     r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}minified\\${r.id}.png`)
                     r.member ? r.member = true : delete r.member
