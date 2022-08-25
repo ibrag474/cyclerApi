@@ -17,6 +17,10 @@ router.post('/login_google',  authController.loginWithGoogle)
 
 router.post('/login_apple', authController.loginWithApple)
 
+router.post('/register', authController.register)
+router.post('/resend_email', authController.resendEmailConfirmation)
+router.get('/confirm_email', authController.confirmEmail)
+
 router.post('/refresh_token', accessMgr.checkRefreshToken, authController.getAccessToken)
 
 router.post('/logout', accessMgr.checkRefreshToken,  authController.deauthorizeDevice)
