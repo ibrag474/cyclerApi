@@ -2,8 +2,6 @@ const db = require('../utils/db/db')
 const pswdHash = require('../utils/hashPswd')
 const { signDeviceAuthToken, signAccessToken } = require('../utils/jwt/jwt')
 const { generateId } = require('../utils/genId')
-const { reject } = require('bcrypt/promises')
-const { resolve } = require('path')
 
 const DEFAULT_USER_SETTINGS = {
   "push": true,
@@ -146,9 +144,45 @@ exports.loginWithApple = async (body) => {
           reject("Your account is deleted.")
         }
       })
-      .catch(err => console.error(err));
+      .catch(err => console.error(err))
   })
-  return result;
+  return result
+}
+
+exports.loginWithEmail = async (body) => {
+  let promise = await new Promise(async (resolve, reject) => {
+    db.runQueryWithValuesAsync(
+      "SELECT id, ua.password, cc.code FROM users \
+      INNER JOIN user_auth ua ON ua.user_id = id \
+      LEFT JOIN confirmation_codes cc ON cc.userid = id AND cc.type = 0 \
+      WHERE email = $1",
+      [body.email]
+    )
+      .then(async res => {
+        if (res.rowCount == 1) {
+          if (res.rows[0].code == null && res.rows[0].password != null) {
+            const match = await pswdHash.compare(body.password, res.rows[0].password)
+            if (match) {
+              login(body.email, body.modelName)
+                .then(token => resolve(token))
+                .catch(err => {
+                  reject({ code: "loginErr", msg: "Login failed.", err: err })
+                })
+            } else {
+              reject({ code: "pswdInvalid", msg: "Incorrect password." })
+            }
+          } else {
+            reject({ code: "noActOrPswd", msg: "Activcate your account or reset password." })
+          }
+        } else {
+          reject({ code: "emailNotFound", msg: "Email is not registered." })
+        }
+      })
+      .catch(err => {
+        reject({ code: "loginErr", msg: "Login failed.", err: err })
+      })
+  })
+  return promise
 }
 
 async function checkUserAccount(email) {
@@ -173,7 +207,7 @@ async function checkUserAccount(email) {
 }
 
 async function createNewAccount(data) {
-  const promise = new Promise((resolve, reject) => {
+  const promise = await new Promise(async (resolve, reject) => {
     const newUserId = generateId(11)
     const queries = [
       {
@@ -189,6 +223,13 @@ async function createNewAccount(data) {
         values: [newUserId, DEFAULT_USER_SETTINGS]
       }
     ]
+    if (data.password !== undefined) {
+      const hash = await pswdHash.hash(data.password)
+      queries.splice(1, 1, {
+        text: "INSERT INTO user_auth (user_id, password) VALUES($1, $2)",
+        values: [newUserId, hash]
+      })
+    }
     db.runTransactionsAsync(queries)
       .then(() => {
         resolve(newUserId)
@@ -305,43 +346,47 @@ exports.getAccessToken = async (refreshToken) => {
 }
 
 exports.register = async (userData) => {
-  let promise = await new Promise((resolve, reject) => {
+  let promise = await new Promise(async (resolve, reject) => {
     userData.email = userData.email.toLowerCase()
-    db.runQueryWithValuesAsync('SELECT id FROM users WHERE email = $1',
-      [userData.email])
-      .then(res => {
-        if (res.rowCount == 0) {
-          createNewAccount(userData)
-            .then(newUserId => {
-              const confirmationCode = generateActivationCode(userData.email)
-              db.runQueryWithValuesAsync(
-                "INSERT INTO confirmation_codes (userid, type, code, send_date) \
+    if (userData.password.length > 6) {
+      db.runQueryWithValuesAsync('SELECT id FROM users WHERE email = $1',
+        [userData.email])
+        .then(res => {
+          if (res.rowCount == 0) {
+            createNewAccount(userData)
+              .then(newUserId => {
+                const confirmationCode = generateActivationCode(userData.email)
+                db.runQueryWithValuesAsync(
+                  "INSERT INTO confirmation_codes (userid, type, code, send_date) \
                 VALUES ($1, $2, $3, NOW())",
-                [newUserId, 0, confirmationCode]
-              )
-                .then(res1 => {
-                  const mailer = require('../utils/mailer/mailer')
-                  mailer.sendEmailConfirmationLink(userData.email, confirmationCode)
-                  resolve()
-                })
-                .catch(err => {
-                  console.log(err)
-                  reject({
-                    code: "failedStoreCode",
-                    error: err
+                  [newUserId, 0, confirmationCode]
+                )
+                  .then(res1 => {
+                    const mailer = require('../utils/mailer/mailer')
+                    mailer.sendEmailConfirmationLink(userData.email, confirmationCode)
+                    resolve()
                   })
-                })
-            })
-            .catch(err => {
-              reject(err)
-            })
-        } else {
-          reject({ code: "emailRegistered" })
-        }
-      })
-      .catch(err => {
-        reject('Provided email is already in use.')
-      })
+                  .catch(err => {
+                    console.log(err)
+                    reject({
+                      code: "failedStoreCode",
+                      error: err
+                    })
+                  })
+              })
+              .catch(err => {
+                reject(err)
+              })
+          } else {
+            reject({ code: "emailRegistered" })
+          }
+        })
+        .catch(err => {
+          reject('Provided email is already in use.')
+        })
+    } else {
+      reject("Password is too short.")
+    }
   })
   return promise
 }
@@ -407,115 +452,94 @@ exports.resendConfirmationEmail = (email) => {
   })
   return promise
 }
-//do forgot password and check for activation on login
-exports.forgotPassword = (email, callback) => {
-  db.runQueryWithValues('SELECT userid, email_confirmed FROM users WHERE email = $1', [email], (err, account) => {
-    if (!err) {
-      if (account.rowCount == 1 && account.rows[0].email_confirmed) {
-        const pswdResetLink = generateActivationLink(email)
-        const mailer = require('../utils/mailer/mailer')
-        db.runQueryWithValues("SELECT userid, type, code FROM confirmation_codes WHERE userid = $1 AND type = $2",
-          [account.rows[0].userid, 1], (err, code) => {
-            if (!err) {
-              if (code.rowCount == 1) {
-                const query = {
-                  text: "UPDATE confirmation_codes SET code = $1 WHERE userid = $2 AND type = 1",
-                  values: [pswdResetLink, account.rows[0].userid]
-                }
-                db.runQuery(query, (err, result) => {
-                  if (!err) {
-                    mailer.sendPswdResetLink(email, pswdResetLink)
-                    callback(null, "Password reset code sent successfully.")
-                  } else {
-                    callback("Failed to save password reset code.", false)
-                  }
-                })
-              } else {
-                const query = {
-                  text: "INSERT INTO confirmation_codes (type, code, userid) VALUES($1, $2, $3)",
-                  values: [1, pswdResetLink, account.rows[0].userid]
-                }
-                db.runQuery(query, (err, result) => {
-                  if (!err) {
-                    mailer.sendPswdResetLink(email, pswdResetLink)
-                    callback(null, "Password reset code sent successfully.")
-                  } else {
-                    callback("Failed to save password reset code.", false)
-                  }
-                })
-              }
-            } else {
-              callback("Failed to look up for old codes.", false)
-            }
-          })
-      } else {
-        callback("Invalid email or email is not confirmed.")
-      }
-    } else {
-      callback("Failed to load account.")
-    }
-  })
-}
 
-exports.resetPassword = (code, password, callback) => {
-  db.runQueryWithValues("SELECT userid FROM confirmation_codes WHERE code = $1 AND type = 1", [code], (err, userid) => {
-    if (!err) {
-      if (userid.rowCount == 1) {
-        pswdHash.hash(password, (err, hash) => {
-          if (!err) {
-            const queries = [
-              { text: "UPDATE auth SET password = $1 WHERE userid = $2", values: [hash, userid.rows[0].userid] },
-              { text: "DELETE FROM confirmation_codes WHERE userid = $1 AND type = 1", values: [userid.rows[0].userid] }
-            ]
-            db.runTransactions(queries, (err, result) => {
-              if (!err) {
-                callback(null, "Password changed successfully")
+exports.forgotPassword = async (email) => {
+  const promise = await new Promise((resolve, reject) => {
+    db.runQueryWithValuesAsync(
+      "SELECT id FROM users WHERE email = $1",
+      [email]
+    )
+      .then(res => {
+        if (res.rowCount == 1) {
+          db.runQueryWithValuesAsync(
+            "UPDATE confirmation_codes SET send_date = NOW() WHERE type = 1 \
+            AND userid = $1 AND send_date < NOW() - INTERVAL '5 minutes' RETURNING code",
+            [res.rows[0].id]
+          )
+            .then(res1 => {
+              if (res1.rowCount == 1) {
+                const mailer = require('../utils/mailer/mailer')
+                mailer.sendPswdResetLink(email, res1.rows[0].code)
+                resolve("Email sent successfully.")
               } else {
-                callback("Failed to change password", false)
+                const confirmationCode = generateActivationCode(email)
+                db.runQueryWithValuesAsync(
+                  "INSERT INTO confirmation_codes (userid, type, code, send_date) \
+                  VALUES ($1, 1, $2, NOW()) RETURNING code", [res.rows[0].id, confirmationCode]
+                )
+                  .then(res2 => {
+                    const mailer = require('../utils/mailer/mailer')
+                    mailer.sendPswdResetLink(email, res2.rows[0].code)
+                    resolve("Email resent successfully.")
+                  })
+                  .catch(err => {
+                    if (err.code == "23505") {
+                      reject({ code: "5minErr", msg: "Forgot password link can only be resent every 5 minutes." })
+                    } else {
+                      reject({ code: "resetCodeErr", msg: "Failed to create reset code", err: err })
+                    }
+                  })
               }
             })
-          } else {
-            callback("Failed to hash password.")
-          }
-        })
-      } else {
-        callback("Invalid code provided", false)
-      }
-    } else {
-      callback("Failed to look up for code.", false)
-    }
-  })
-}
-
-function createAccount(json, callback) {
-  pswdHash.hash(json.password, (err, hash) => {
-    if (hash != null) {
-      json.pswdHash = hash
-      const confirmationLink = generateActivationLink(json.email)
-      const queries = [
-        {
-          text: "INSERT INTO users (name, surname, email, regdate, phone) VALUES($1, $2, $3, NOW(), $4)",
-          values: [json.name, json.surname, json.email, json.phone]
-        },
-        { text: "INSERT INTO auth (userid, password) VALUES((SELECT currval('users_userid_seq')), $1)", values: [json.pswdHash] },
-        { text: "INSERT INTO user_role (userid, role) VALUES((SELECT currval('users_userid_seq')), $1)", values: [0] },
-        {
-          text: "INSERT INTO confirmation_codes (type, code, userid) VALUES($1, $2, (SELECT currval('users_userid_seq')))",
-          values: [0, confirmationLink]
-        }
-      ]
-      db.runTransactions(queries, (err, res) => {
-        if (!err) {
-          const mailer = require('../utils/mailer/mailer')
-          mailer.sendEmailConfirmationLink(json.email, confirmationLink)
-          callback(null, true)
+            .catch(err => {
+              reject({ code: "codeLoadErr", msg: "Failed to load code.", err: err })
+            })
         } else {
-          console.log(err)
-          callback("Failed to save information", null)
+          reject({ code: "noUser", msg: "No user found." })
         }
       })
-    }
+      .catch(err => {
+        reject({ code: "userLoadErr", msg: "Failed to load user.", err: err })
+      })
   })
+  return promise
+}
+
+exports.resetPassword = async (code, password) => {
+  const promise = await new Promise(async (resolve, reject) => {
+    const queries = [
+      {
+        text: "DELETE FROM confirmation_codes WHERE code = $1 AND type = 1",
+        values: [code]
+      },
+      {
+        text: "UPDATE user_auth SET password = $1 WHERE user_id = $2",
+        values: [await pswdHash.hash(password)]
+      }
+    ]
+    db.runQueryWithValuesAsync(
+      "SELECT userid FROM confirmation_codes WHERE code = $1 AND type = 1",
+      [code]
+    )
+      .then(res => {
+        if (res.rowCount == 1) {
+          queries[1].values.push(res.rows[0].userid)
+          db.runTransactionsAsync(queries)
+            .then(res1 => {
+              resolve("Password reset successfully.")
+            })
+            .catch(err => {
+              reject({ code: "resetFailed", msg: "Failed to reset password.", err: err })
+            })
+        } else {
+          reject({ code: "codeNotFound", msg: "No code found.", err: err })
+        }
+      })
+      .catch(err => {
+        reject({ code: "resetFailed", msg: "Failed to reset password.", err: err })
+      })
+  })
+  return promise
 }
 
 function generateActivationCode(userid) {

@@ -68,7 +68,31 @@ exports.loginWithApple = (req, res) => {
 }
 
 exports.loginWithEmail = (req, res) => {
-    //check if email is confirmed
+    const json = req.body
+    const props = ["email", "password"]
+    if (checkProperties(props, json)) {
+        authModel.loginWithEmail(json)
+            .then(result => {
+                res.json({
+                    success: {
+                        message: 'Logged in successfully.',
+                        refreshToken: result.refreshToken,
+                        accessToken: result.accessToken
+                    }
+                })
+            })
+            .catch(err => {
+                console.log(err)
+                res.status(403).json({
+                    "error": {
+                        "message": "Failed to register new account.",
+                        "exception": err.msg
+                    }
+                })
+            })
+    } else {
+        res.status(400).json({ error: { message: "Missing properties." } })
+    }
 }
 
 exports.getAccessToken = (req, res) => {
@@ -247,22 +271,23 @@ exports.forgotPassword = (req, res) => {
     const json = req.body
     const props = ["email"]
     if (checkProperties(props, json)) {
-        authModel.forgotPassword(json.email, (err, message) => {
-            if (message) {
+        authModel.forgotPassword(json.email)
+            .then(message => {
                 res.json({
                     "success": {
                         "message": message
                     }
                 })
-            } else {
+            })
+            .catch(err => {
+                console.log(err)
                 res.status(403).json({
                     "error": {
                         "message": "Failed to send new password.",
-                        "exception": err
+                        "exception": err.msg
                     }
                 })
-            }
-        })
+            })
     } else {
         res.status(400).json({ error: { message: "Missing properties." } })
     }
@@ -272,21 +297,22 @@ exports.resetPassword = (req, res) => {
     const json = req.body
     const props = ["code", "password"]
     if (checkProperties(props, json)) {
-        authModel.resetPassword(json.code, json.password, (err, message) => {
-            if (message) {
-                res.json({
-                    "success": {
-                        "message": message
-                    }
-                })
-            } else {
+        authModel.resetPassword(json.code, json.password)
+        .then(message => {
+            res.json({
+                "success": {
+                    "message": message
+                }
+            })
+        })
+        .catch(err => {
+            console.log(err)
                 res.status(403).json({
                     "error": {
                         "message": "Failed to set new password.",
-                        "exception": err
+                        "exception": err.msg
                     }
                 })
-            }
         })
     } else {
         res.status(400).json({ error: { message: "Missing properties." } })

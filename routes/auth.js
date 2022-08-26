@@ -17,8 +17,12 @@ router.post('/login_google',  authController.loginWithGoogle)
 
 router.post('/login_apple', authController.loginWithApple)
 
+router.post('/login_email', authController.loginWithEmail)
+
 router.post('/register', authController.register)
 router.post('/resend_email', authController.resendEmailConfirmation)
+router.post('/forgot_pswd', authController.forgotPassword)
+router.post('/reset_pswd', authController.resetPassword)
 router.get('/confirm_email', authController.confirmEmail)
 
 router.post('/refresh_token', accessMgr.checkRefreshToken, authController.getAccessToken)

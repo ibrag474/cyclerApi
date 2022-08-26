@@ -64,11 +64,11 @@ exports.sendPswdResetLink = (email, code) => {
     <p>Kad užbaigtumėte slaptažodžio keitimo procesą, paspauskite nuorodą esančią žemiau.</p>
     <a href="${process.env.protocol}://${process.env.domain}/auth/reset-pswd?code=${code}">Nustatyti naują slaptažodį</a>
     <p>Pagarbiai,</p>
-    <p>Cravitus komanda</p>`
+    <p>Cyqler komanda</p>`
     const confirmationEmailPlain = `Jus pradėjote slaptažodžio keitimo procesą\n
     Kad užbaigtumėte slaptažodžio keitimo procesą, paspauskite nuorodą esančią žemiau.\n
     ${process.env.protocol}://${process.env.domain}/auth/reset-pswd?code=${code}\n
     Pagarbiai,\n
-    Cravitus komanda`
+    Cyqler komanda`
     sendEmail({ receiver: email, subject: "Slaptažodžio keitimas", text: confirmationEmailPlain, html: confirmationEmailHTML })
 }
