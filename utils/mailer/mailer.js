@@ -62,12 +62,12 @@ exports.sendEmailConfirmationLink = (email, code) => {
 exports.sendPswdResetLink = (email, code) => {
     const confirmationEmailHTML = `<h3>Jus pradėjote slaptažodžio keitimo procesą</h3>
     <p>Kad užbaigtumėte slaptažodžio keitimo procesą, paspauskite nuorodą esančią žemiau.</p>
-    <a href="${process.env.protocol}://${process.env.domain}/auth/reset-pswd?code=${code}">Nustatyti naują slaptažodį</a>
+    <a href="https://cyqler.com/api?page=reset_password/${code}">Nustatyti naują slaptažodį</a>
     <p>Pagarbiai,</p>
     <p>Cyqler komanda</p>`
     const confirmationEmailPlain = `Jus pradėjote slaptažodžio keitimo procesą\n
     Kad užbaigtumėte slaptažodžio keitimo procesą, paspauskite nuorodą esančią žemiau.\n
-    ${process.env.protocol}://${process.env.domain}/auth/reset-pswd?code=${code}\n
+    https://cyqler.com/api?page=reset_password/${code}\n
     Pagarbiai,\n
     Cyqler komanda`
     sendEmail({ receiver: email, subject: "Slaptažodžio keitimas", text: confirmationEmailPlain, html: confirmationEmailHTML })

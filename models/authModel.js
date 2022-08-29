@@ -172,7 +172,7 @@ exports.loginWithEmail = async (body) => {
               reject({ code: "pswdInvalid", msg: "Incorrect password." })
             }
           } else {
-            reject({ code: "noActOrPswd", msg: "Activcate your account or reset password." })
+            reject({ code: "noActOrPswd", msg: "Activate your account or reset password." })
           }
         } else {
           reject({ code: "emailNotFound", msg: "Email is not registered." })

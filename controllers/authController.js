@@ -84,9 +84,8 @@ exports.loginWithEmail = (req, res) => {
             .catch(err => {
                 console.log(err)
                 res.status(403).json({
-                    "error": {
-                        "message": "Failed to register new account.",
-                        "exception": err.msg
+                    error: {
+                        msg: err.msg
                     }
                 })
             })
@@ -156,8 +155,8 @@ exports.register = (req, res) => {
         authModel.register(json)
             .then(status => {
                 res.json({
-                    "success": {
-                        "message": "Registered successfully."
+                    success: {
+                        message: "Registered successfully."
                     }
                 })
             })
