@@ -47,20 +47,9 @@ exports.loginWithFacebook = (userData, body, callback) => {
         login(userData.email, body.modelName)
           .then(token => callback(false, token)).catch(err => callback(true, "Failed to login"))
       } else if (status === "UNREGISTERED") {
-        //create account and login
-        const newUserId = generateId(11)
-        const queries = [
-          {
-            text: "INSERT INTO users (id, name, surname, email, reg_date) VALUES($1, $2, $3, $4, NOW())",
-            values: [newUserId, userData.first_name, userData.last_name, userData.email]
-          },
-          { text: "INSERT INTO user_auth (user_id) VALUES($1)", values: [newUserId] },
-          {
-            text: "INSERT INTO user_settings (user_id, prefs) VALUES($1, $2)",
-            values: [newUserId, DEFAULT_USER_SETTINGS]
-          }
-        ]
-        db.runTransactionsAsync(queries)
+        const data
+          = { name: userData.first_name, surname: userData.last_name, email: userData.email }
+        createNewAccount(data)
           .then(() => {
             login(userData.email, body.modelName)
               .then(token => callback(false, token)).catch(err => callback(true, "Failed to login"))
@@ -103,23 +92,9 @@ exports.loginWithGoogle = async (body) => {
               login(payload.email, body.modelName)
                 .then(token => resolve(token)).catch(err => reject("Failed to login"))
             } else if (status === "UNREGISTERED") {
-              //create account and login
-              const newUserId = generateId(11)
-              const queries = [
-                {
-                  text: "INSERT INTO users (id, name, surname, email, reg_date) VALUES($1, $2, $3, $4, NOW())",
-                  values: [newUserId, payload.given_name, payload.family_name, payload.email]
-                },
-                {
-                  text: "INSERT INTO user_auth (user_id) VALUES($1)",
-                  values: [newUserId]
-                },
-                {
-                  text: "INSERT INTO user_settings (user_id, prefs) VALUES($1, $2)",
-                  values: [newUserId, DEFAULT_USER_SETTINGS]
-                }
-              ]
-              db.runTransactionsAsync(queries)
+              const userData
+                = { name: payload.given_name, surname: payload.family_name, email: payload.email }
+              createNewAccount(userData)
                 .then(() => {
                   login(payload.email, body.modelName)
                     .then(token => resolve(token)).catch(err => reject("Failed to login"))
@@ -151,23 +126,9 @@ exports.loginWithApple = async (body) => {
           login(payload.email, body.modelName)
             .then(token => resolve(token)).catch(err => reject("Failed to login"))
         } else if (status === "UNREGISTERED") {
-          //create account and login
-          const newUserId = generateId(11)
-          const queries = [
-            {
-              text: "INSERT INTO users (id, name, surname, email, reg_date) VALUES($1, $2, $3, $4, NOW())",
-              values: [newUserId, body.givenName, body.familyName, payload.email]
-            },
-            {
-              text: "INSERT INTO user_auth (user_id) VALUES($1)",
-              values: [newUserId]
-            },
-            {
-              text: "INSERT INTO user_settings (user_id, prefs) VALUES($1, $2)",
-              values: [newUserId, DEFAULT_USER_SETTINGS]
-            }
-          ]
-          db.runTransactionsAsync(queries)
+          const userData
+            = { name: body.givenName, surname: body.familyName, email: payload.email }
+          createNewAccount(userData)
             .then(() => {
               login(payload.email, body.modelName)
                 .then(token => resolve(token))
@@ -176,16 +137,52 @@ exports.loginWithApple = async (body) => {
                 })
             })
             .catch(err => {
-              console.log(err)
-              reject("Failed to save information")
+              reject(err)
             })
+
         } else if (status === "DELETED") {
           reject("Your account is deleted.")
         }
       })
-      .catch(err => console.error(err));
+      .catch(err => console.error(err))
   })
-  return result;
+  return result
+}
+
+exports.loginWithEmail = async (body) => {
+  let promise = await new Promise(async (resolve, reject) => {
+    db.runQueryWithValuesAsync(
+      "SELECT id, ua.password, cc.code FROM users \
+      INNER JOIN user_auth ua ON ua.user_id = id \
+      LEFT JOIN confirmation_codes cc ON cc.userid = id AND cc.type = 0 \
+      WHERE email = $1",
+      [body.email]
+    )
+      .then(async res => {
+        if (res.rowCount == 1) {
+          if (res.rows[0].code == null && res.rows[0].password != null) {
+            const match = await pswdHash.compare(body.password, res.rows[0].password)
+            if (match) {
+              login(body.email, body.modelName)
+                .then(token => resolve(token))
+                .catch(err => {
+                  reject({ code: "loginErr", msg: "Login failed.", err: err })
+                })
+            } else {
+              reject({ code: "pswdInvalid", msg: "Incorrect password." })
+            }
+          } else {
+            reject({ code: "noActOrPswd", msg: "Activate your account or reset password." })
+          }
+        } else {
+          reject({ code: "emailNotFound", msg: "Email is not registered." })
+        }
+      })
+      .catch(err => {
+        reject({ code: "loginErr", msg: "Login failed.", err: err })
+      })
+  })
+  return promise
 }
 
 async function checkUserAccount(email) {
@@ -209,6 +206,42 @@ async function checkUserAccount(email) {
   return result
 }
 
+async function createNewAccount(data) {
+  const promise = await new Promise(async (resolve, reject) => {
+    const newUserId = generateId(11)
+    const queries = [
+      {
+        text: "INSERT INTO users (id, name, surname, email, reg_date) VALUES($1, $2, $3, $4, NOW())",
+        values: [newUserId, data.name, data.surname, data.email]
+      },
+      {
+        text: "INSERT INTO user_auth (user_id) VALUES($1)",
+        values: [newUserId]
+      },
+      {
+        text: "INSERT INTO user_settings (user_id, prefs) VALUES($1, $2)",
+        values: [newUserId, DEFAULT_USER_SETTINGS]
+      }
+    ]
+    if (data.password !== undefined) {
+      const hash = await pswdHash.hash(data.password)
+      queries.splice(1, 1, {
+        text: "INSERT INTO user_auth (user_id, password) VALUES($1, $2)",
+        values: [newUserId, hash]
+      })
+    }
+    db.runTransactionsAsync(queries)
+      .then(() => {
+        resolve(newUserId)
+      })
+      .catch(err => {
+        console.log(err)
+        reject("Failed to save information")
+      })
+  })
+  return promise
+}
+
 async function login(email, modelName) {
   let result = await new Promise((resolve, reject) => {
     db.runQueryWithValuesAsync(
@@ -222,9 +255,9 @@ async function login(email, modelName) {
       [email])
       .then(async res => {
         const nextTokenId = res.rows[0].next_token_id
-        const device_token_data = { 
-          userid: res.rows[0].id, 
-          modelName: modelName, 
+        const device_token_data = {
+          userid: res.rows[0].id,
+          modelName: modelName,
           id: nextTokenId,
         }
         let access_token_data = Object.assign({}, device_token_data)
@@ -232,8 +265,8 @@ async function login(email, modelName) {
         const refreshToken =
           await signDeviceAuthToken(device_token_data, null)
             .catch(err => { console.log("signDeviceAuthToken:", err); reject("Failed to login") })
-          //add permissions only to access token, UPDATE access refresh function too!
-          const accessToken =
+        //add permissions only to access token, UPDATE access refresh function too!
+        const accessToken =
           await signAccessToken(access_token_data)
             .catch(err => { console.log("signAccessToken:", err); reject("Failed to login") })
         db.runQueryWithValuesAsync(
@@ -310,6 +343,203 @@ exports.getAccessToken = async (refreshToken) => {
       })
   })
   return result;
+}
+
+exports.register = async (userData) => {
+  let promise = await new Promise(async (resolve, reject) => {
+    userData.email = userData.email.toLowerCase()
+    if (userData.password.length > 6) {
+      db.runQueryWithValuesAsync('SELECT id FROM users WHERE email = $1',
+        [userData.email])
+        .then(res => {
+          if (res.rowCount == 0) {
+            createNewAccount(userData)
+              .then(newUserId => {
+                const confirmationCode = generateActivationCode(userData.email)
+                db.runQueryWithValuesAsync(
+                  "INSERT INTO confirmation_codes (userid, type, code, send_date) \
+                VALUES ($1, $2, $3, NOW())",
+                  [newUserId, 0, confirmationCode]
+                )
+                  .then(res1 => {
+                    const mailer = require('../utils/mailer/mailer')
+                    mailer.sendEmailConfirmationLink(userData.email, confirmationCode)
+                    resolve()
+                  })
+                  .catch(err => {
+                    console.log(err)
+                    reject({
+                      code: "failedStoreCode",
+                      error: err
+                    })
+                  })
+              })
+              .catch(err => {
+                reject(err)
+              })
+          } else {
+            reject({ code: "emailRegistered" })
+          }
+        })
+        .catch(err => {
+          reject('Provided email is already in use.')
+        })
+    } else {
+      reject("Password is too short.")
+    }
+  })
+  return promise
+}
+
+exports.confirmEmail = async (code) => {
+  let promise = await new Promise((resolve, reject) => {
+    db.runQueryWithValuesAsync(
+      "SELECT userid, type, code FROM confirmation_codes WHERE code = $1 AND type = 0",
+      [code]
+    )
+      .then(res => {
+        if (res.rowCount == 1) {
+          db.runQueryWithValuesAsync(
+            "DELETE FROM confirmation_codes WHERE type = 0 AND userid = $1",
+            [res.rows[0].userid]
+          )
+            .then(res1 => {
+              resolve()
+            })
+            .catch(err => {
+              reject({ code: "confirmationFailed", error: err })
+            })
+        } else {
+          reject({ code: "confirmationExpired", error: undefined })
+        }
+      })
+      .catch(err => {
+        reject({ code: "confirmationFailed", error: err })
+      })
+  })
+  return promise
+}
+
+exports.resendConfirmationEmail = (email) => {
+  const promise = new Promise((resolve, reject) => {
+    db.runQueryWithValuesAsync(
+      'SELECT id FROM users WHERE email = $1',
+      [email]
+    )
+      .then(res => {
+        if (res.rowCount == 1) {
+          db.runQueryWithValuesAsync(
+            "UPDATE confirmation_codes SET send_date = NOW() WHERE type = 0 \
+            AND userid = $1 AND send_date < NOW() - INTERVAL '5 minutes' RETURNING code",
+            [res.rows[0].id]
+          )
+            .then(res1 => {
+              if (res1.rowCount == 1) {
+                const mailer = require('../utils/mailer/mailer')
+                mailer.sendEmailConfirmationLink(email, res1.rows[0].code)
+                resolve("Email resent successfully.")
+              } else {
+                reject({ code: "resendInterval", msg: "Email can only be resent every 5 minutes." })
+              }
+            })
+        } else {
+          reject({ code: "emailNotFound", msg: "This email address is not registered." })
+        }
+      })
+      .catch(err => {
+        reject({ code: "dbError", msg: err })
+      })
+  })
+  return promise
+}
+
+exports.forgotPassword = async (email) => {
+  const promise = await new Promise((resolve, reject) => {
+    db.runQueryWithValuesAsync(
+      "SELECT id FROM users WHERE email = $1",
+      [email]
+    )
+      .then(res => {
+        if (res.rowCount == 1) {
+          db.runQueryWithValuesAsync(
+            "UPDATE confirmation_codes SET send_date = NOW() WHERE type = 1 \
+            AND userid = $1 AND send_date < NOW() - INTERVAL '5 minutes' RETURNING code",
+            [res.rows[0].id]
+          )
+            .then(res1 => {
+              if (res1.rowCount == 1) {
+                const mailer = require('../utils/mailer/mailer')
+                mailer.sendPswdResetLink(email, res1.rows[0].code)
+                resolve("Email sent successfully.")
+              } else {
+                const confirmationCode = generateActivationCode(email)
+                db.runQueryWithValuesAsync(
+                  "INSERT INTO confirmation_codes (userid, type, code, send_date) \
+                  VALUES ($1, 1, $2, NOW()) RETURNING code", [res.rows[0].id, confirmationCode]
+                )
+                  .then(res2 => {
+                    const mailer = require('../utils/mailer/mailer')
+                    mailer.sendPswdResetLink(email, res2.rows[0].code)
+                    resolve("Email resent successfully.")
+                  })
+                  .catch(err => {
+                    if (err.code == "23505") {
+                      reject({ code: "5minErr", msg: "Forgot password link can only be resent every 5 minutes." })
+                    } else {
+                      reject({ code: "resetCodeErr", msg: "Failed to create reset code", err: err })
+                    }
+                  })
+              }
+            })
+            .catch(err => {
+              reject({ code: "codeLoadErr", msg: "Failed to load code.", err: err })
+            })
+        } else {
+          reject({ code: "noUser", msg: "No user found." })
+        }
+      })
+      .catch(err => {
+        reject({ code: "userLoadErr", msg: "Failed to load user.", err: err })
+      })
+  })
+  return promise
+}
+
+exports.resetPassword = async (code, password) => {
+  const promise = await new Promise(async (resolve, reject) => {
+    const queries = [
+      {
+        text: "DELETE FROM confirmation_codes WHERE code = $1 AND type = 1",
+        values: [code]
+      },
+      {
+        text: "UPDATE user_auth SET password = $1 WHERE user_id = $2",
+        values: [await pswdHash.hash(password)]
+      }
+    ]
+    db.runQueryWithValuesAsync(
+      "SELECT userid FROM confirmation_codes WHERE code = $1 AND type = 1",
+      [code]
+    )
+      .then(res => {
+        if (res.rowCount == 1) {
+          queries[1].values.push(res.rows[0].userid)
+          db.runTransactionsAsync(queries)
+            .then(res1 => {
+              resolve("Password reset successfully.")
+            })
+            .catch(err => {
+              reject({ code: "resetFailed", msg: "Failed to reset password.", err: err })
+            })
+        } else {
+          reject({ code: "codeNotFound", msg: "No code found.", err: err })
+        }
+      })
+      .catch(err => {
+        reject({ code: "resetFailed", msg: "Failed to reset password.", err: err })
+      })
+  })
+  return promise
 }
 
 function generateActivationCode(userid) {
