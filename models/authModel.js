@@ -151,31 +151,51 @@ exports.loginWithApple = async (body) => {
 
 exports.loginWithEmail = async (body) => {
   let promise = await new Promise(async (resolve, reject) => {
-    db.runQueryWithValuesAsync(
-      "SELECT id, ua.password, cc.code FROM users \
-      INNER JOIN user_auth ua ON ua.user_id = id \
-      LEFT JOIN confirmation_codes cc ON cc.userid = id AND cc.type = 0 \
-      WHERE email = $1",
-      [body.email]
-    )
-      .then(async res => {
-        if (res.rowCount == 1) {
-          if (res.rows[0].code == null && res.rows[0].password != null) {
-            const match = await pswdHash.compare(body.password, res.rows[0].password)
-            if (match) {
-              login(body.email, body.modelName)
-                .then(token => resolve(token))
-                .catch(err => {
-                  reject({ code: "loginErr", msg: "Login failed.", err: err })
-                })
-            } else {
-              reject({ code: "pswdInvalid", msg: "Incorrect password." })
-            }
-          } else {
-            reject({ code: "noActOrPswd", msg: "Activate your account or reset password." })
-          }
-        } else {
-          reject({ code: "emailNotFound", msg: "Email is not registered." })
+    checkUserAccount(body.email)
+      .then(status => {
+        if (status === "REGISTERED") {
+          db.runQueryWithValuesAsync(
+            "SELECT id, ua.password FROM users \
+            INNER JOIN user_auth ua ON ua.user_id = id \
+            WHERE email = $1",
+            [body.email]
+          )
+            .then(async res => {
+              if (res.rowCount == 1) {
+                if (res.rows[0].password != null) {
+                  const match = await pswdHash.compare(body.password, res.rows[0].password)
+                  if (match) {
+                    login(body.email, body.modelName)
+                      .then(token => resolve(token))
+                      .catch(err => {
+                        reject({ code: "loginErr", msg: "Login failed.", err: err })
+                      })
+                  } else {
+                    reject({ code: "pswdInvalid", msg: "Incorrect password." })
+                  }
+                } else {
+                  reject({ code: "noPswd", msg: "No password, press \"FORGOT PASSWORD\" to create one." })
+                }
+              }
+            })
+            .catch(err => {
+              reject({ code: "loginErr", msg: "Login failed.", err: err })
+            })
+        } else if (status == "INACTIVE") {
+          reject({
+            code: "accInactive",
+            msg: "Your account is inactive, use link sent to your email address."
+          })
+        } else if (status === "DELETED") {
+          reject({
+            code: "accDeleted",
+            msg: "Your account is deleted."
+          })
+        } else if (status === "UNREGISTERED") {
+          reject({
+            code: "noAcc",
+            msg: "Email is not registered."
+          })
         }
       })
       .catch(err => {
@@ -194,8 +214,16 @@ async function checkUserAccount(email) {
         'SELECT userid FROM account_deletion_queue WHERE userid = $1',
         [user.rows[0].id]
       ).catch(err => { console.log(err) })
+      const activationOrResetCodeRecord = await db.runQueryWithValuesAsync(
+        'SELECT userid FROM confirmation_codes WHERE userid = $1',
+        [user.rows[0].id]
+      ).catch(err => { console.log(err) })
       if (deletionRecord.rowCount == 0) {
-        resolve("REGISTERED")
+        if (activationOrResetCodeRecord.rowCount == 0) {
+          resolve("REGISTERED")
+        } else {
+          resolve("INACTIVE")
+        }
       } else {
         resolve("DELETED")
       }
