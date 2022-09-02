@@ -180,67 +180,28 @@ exports.connectToStrava = async (data) => {
 }
 
 exports.deleteAccount = async (user) => {
-    const { deleteObjects } = require('../utils/aws')
     let result = await new Promise((resolve, reject) => {
-        db.runQueryWithValuesAsync("SELECT id FROM rides WHERE user_id = $1", [user.userid])
-            .then(({ rows }) => {
-                const rideIds = rows.map(r => r.id)
-                let mapObjects = []
-                rideIds.forEach(id => {
-                    mapObjects.push(
-                        `${process.env.map_thumb_obj_key}minified\\${id}.png`,
-                        `${process.env.map_thumb_obj_key}${id}.png`
-                    )
-                })
-                const queries = [
-                    {
-                        text: "DELETE FROM user_settings WHERE user_id = $1",
-                        values: [user.userid]
-                    },
-                    {
-                        text: "DELETE FROM ride_participants WHERE user_id = $1",
-                        values: [user.userid]
-                    },
-                    {
-                        text: "DELETE FROM ride_participants WHERE ride_id IN (SELECT unnest($1::text[]))",
-                        values: [rideIds]
-                    },
-                    {
-                        text: "DELETE FROM rides WHERE user_id = $1",
-                        values: [user.userid]
-                    },
-                    {
-                        text: "DELETE FROM ride_comments WHERE ride_id IN (SELECT unnest($1::text[])) \
-                        OR user_id = $2",
-                        values: [rideIds, user.userid]
-                    },
-                    {
-                        text: "DELETE FROM strava_tokens WHERE userid = $1",
-                        values: [user.userid]
-                    },
-                    {
-                        text: "DELETE FROM device_auth_tokens WHERE userid = $1",
-                        values: [user.userid]
-                    },
-                    {
-                        text: "DELETE FROM push_tokens WHERE userid = $1",
-                        values: [user.userid]
-                    },
-                    {
-                        text: "INSERT INTO account_deletion_queue (userid, initiated_at) \
+        const queries = [
+            {
+                text: "DELETE FROM device_auth_tokens WHERE userid = $1",
+                values: [user.userid]
+            },
+            {
+                text: "DELETE FROM push_tokens WHERE userid = $1",
+                values: [user.userid]
+            },
+            {
+                text: "INSERT INTO account_deletion_queue (userid, initiated_at) \
                         VALUES($1, NOW())",
-                        values: [user.userid]
-                    }
-                ]
-                db.runTransactionsAsync(queries)
-                    .then(res => {
-                        if (res[3].rowCount > 0)
-                            deleteObjects(mapObjects)
-                        resolve()
-                    })
-                    .catch(err => {
-                        reject(err)
-                    })
+                values: [user.userid]
+            }
+        ]
+        db.runTransactionsAsync(queries)
+            .then(res => {
+                resolve()
+            })
+            .catch(err => {
+                reject(err)
             })
     })
     return result
