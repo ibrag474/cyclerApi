@@ -135,8 +135,11 @@ exports.getRide = async (data) => {
 
 exports.getRideParticipants = async (data) => {
     let result = await new Promise((resolve, reject) => {
+        let columns = "u.id, u.name, u.surname"
+        if (data.user.permissions.includes("download_ride_participants"))
+            columns += ", u.email"
         db.runQueryWithValuesAsync(
-            "SELECT u.id, u.name, u.surname FROM ride_participants rp \
+            "SELECT " + columns + " FROM ride_participants rp \
             INNER JOIN rides r ON r.id = $1 \
             INNER JOIN users u ON u.id = rp.user_id \
             WHERE rp.ride_id = $1",
