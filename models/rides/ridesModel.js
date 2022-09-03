@@ -383,7 +383,7 @@ exports.postRide = async (data) => {
             }
             if (data.source == "free") {
                 trackpoints = [data.start_lat, data.start_lon, data.start_lat, data.start_lon]
-                uploadFreeRideMap(data.newRideId, trackpoints)
+                uploadFreeRideMap(data.newRideId, trackpoints, [data.start_lat, data.start_lon])
                     .then(() => {
                         insertToDb()
                     })
@@ -392,7 +392,7 @@ exports.postRide = async (data) => {
                         reject({ code: "mapUploadErr", msg: "Failed to upload map." })
                     })
             } else {
-                uploadMap(data.newRideId, trackpoints, data.source === "strava")
+                uploadMap(data.newRideId, trackpoints, [data.start_lat, data.start_lon], data.source === "strava")
                     .then(() => {
                         insertToDb()
                     })

@@ -1,6 +1,6 @@
 const simplify = require('simplify-geojson')
 
-exports.createGeoJson = (trackpoints) => {
+exports.createGeoJson = (trackpoints, startPoint) => {
     let geoJson = {
         type: "FeatureCollection",
         features: [
@@ -24,8 +24,8 @@ exports.createGeoJson = (trackpoints) => {
                 geometry: {
                     type: "Point",
                     coordinates: [
-                        parseFloat(trackpoints[0][1]),
-                        parseFloat(trackpoints[0][0])
+                        parseFloat(startPoint[1]),
+                        parseFloat(startPoint[0])
                     ]
                 }
             }
