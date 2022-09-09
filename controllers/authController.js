@@ -21,8 +21,49 @@ exports.loginWithFacebook = (req, res) => {
     })
 }
 
+exports.getGoogleFitAuthLink = (req, res) => {
+    authModel.getGoogleFitAuthLink()
+    .then(url => {
+        res.json({
+            success: {
+                url: url,
+                msg: "Google Fit auth url generated successfully."
+            }
+        })
+    })
+    .catch(err => {
+        console.log(err)
+        res.status(401).json({
+            "error": {
+                "message": "Google Fit auth url generation failed.",
+            }
+        });
+    })
+}
+
+exports.authGoogleFit = (req, res) => {
+    const body = req.body
+    body.user = req.user
+    authModel.authGoogleFit(body)
+    .then(() => {
+        res.json({
+            success: {
+                msg: "got it"
+            }
+        })
+    })
+    .catch(err => {
+        console.log(err)
+        res.status(401).json({
+            "error": {
+                "message": "Fail",
+            }
+        });
+    })
+}
+
 exports.loginWithGoogle = (req, res) => {
-    const body = req.body;
+    const body = req.body
     authModel.loginWithGoogle(body)
         .then(result => {
             res.json({

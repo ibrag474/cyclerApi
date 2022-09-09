@@ -64,6 +64,27 @@ exports.loginWithFacebook = (userData, body, callback) => {
     })
 }
 
+exports.authGoogleFit = async (data) => {
+  const GoogleFitOauth = require("../utils/google")
+  let promise = await new Promise(async (resolve, reject) => {
+    const googleFitOauth = new GoogleFitOauth()
+    const tokens = await googleFitOauth.getTokens(data.code)
+    console.log(tokens)
+    //store refresh token in db
+    resolve()
+  })
+  return promise
+}
+
+exports.getGoogleFitAuthLink = async () => {
+  const GoogleFitOauth = require("../utils/google")
+  let promise = await new Promise((resolve, reject) => {
+    const googleFitOauth = new GoogleFitOauth()
+    resolve(googleFitOauth.getAuthUrl())
+  })
+  return promise
+}
+
 exports.loginWithGoogle = async (body) => {
   let result = await new Promise((resolve, reject) => {
     const { OAuth2Client } = require('google-auth-library');
