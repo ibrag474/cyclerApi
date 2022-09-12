@@ -25,6 +25,30 @@ exports.nearbyRides = (req, res) => {
     }
 }
 
+exports.getOrganizationRides = (req, res) => {
+    const json = req.query
+    json.user = req.user
+    const props = ["lat", "lon", "organizationId"]
+    if (checkProperties(props, json)) {
+        ridesModel.getOrganizationRides(json)
+            .then(rides => {
+                res.json({
+                    rides: rides
+                })
+            })
+            .catch(err => {
+                console.log("get /rides/organization", err)
+                res.status(400).json({
+                    "error": {
+                        "message": "Failed to load organization rides.",
+                    }
+                })
+            })
+    } else {
+        res.status(400).json({ error: { message: "Missing parameters." } })
+    }
+}
+
 exports.getRide = (req, res) => {
     const json = req.query
     json.user = req.user

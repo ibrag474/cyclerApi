@@ -19,7 +19,7 @@ exports.nearbyRides = async (data) => {
             FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = rides.id \
             LEFT JOIN users ON users.id = rides.user_id \
             WHERE CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) <= $3 \
-            AND visibility = 'a' AND date >= (NOW() - INTERVAL '15 min') AT TIME ZONE 'UTC' \
+            AND visibility = 'a' AND organization_id IS NULL AND date >= (NOW() - INTERVAL '15 min') AT TIME ZONE 'UTC' \
             AND $4 NOT IN(SELECT user_id FROM ride_participants WHERE ride_id = rides.id)",
             values: [data.lon, data.lat, data.from_me, data.user.userid, data.range]
         }
@@ -63,6 +63,47 @@ exports.nearbyRides = async (data) => {
         db.runQueryAsync(query)
             .then(res => {
                 //res.rows = res.rows.filter(r => r.user_id != data.user.userid)
+                res.rows = res.rows.map(r => {
+                    r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}minified\\${r.id}.png`)
+                    r.member ? r.member = true : delete r.member
+                    return r
+                })
+                db.runQueryWithValuesAsync(
+                    "UPDATE users SET user_lat = $1, user_lon = $2 WHERE id = $3",
+                    [parseFloat(data.lat).toFixed(3), parseFloat(data.lon).toFixed(3), data.user.userid]
+                )
+                updateRideViews(res.rows.map(r => r.id), data.user.userid)
+                resolve(res.rows)
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
+exports.getOrganizationRides = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        data.range = data.range == undefined ? 0 : data.range
+        const query = {
+            text: "SELECT rides.id, rides.user_id, avg_speed, distance, duration, group_type, bike_type, source, \
+            date, title, start_lat, start_lon, participant_limit, COUNT(ride_participants.status) AS participants, \
+            CONCAT(users.name, ' ', users.surname) AS author, highlight, difficulty, ride_type, \
+            (SELECT 1 AS member FROM ride_participants WHERE user_id = $3 AND ride_id = rides.id), \
+            (SELECT COUNT(*) as author_rides FROM rides ra WHERE ra.user_id = rides.user_id), \
+            (SELECT COUNT(*) as views FROM ride_views rv WHERE rv.ride_id = rides.id), \
+            CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($1, $2)) AS int) AS from_me \
+            FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = rides.id \
+            LEFT JOIN users ON users.id = rides.user_id \
+            INNER JOIN organization_participants op ON op.organization_id = rides.organization_id AND op.user_id = $3 \
+            WHERE visibility = 'a' AND rides.organization_id = $5 AND date >= (NOW() - INTERVAL '15 min') AT TIME ZONE 'UTC' \
+            AND $3 NOT IN(SELECT user_id FROM ride_participants WHERE ride_id = rides.id)",
+            values: [data.lon, data.lat, data.user.userid, data.range, data.organizationId]
+        }
+        query.text += " GROUP BY (rides.id, ride_participants.ride_id, users.name, users,surname) \
+            HAVING COUNT(ride_participants.status) < participant_limit ORDER BY date ASC LIMIT 10 OFFSET $4"
+        db.runQueryAsync(query)
+            .then(res => {
                 res.rows = res.rows.map(r => {
                     r.mapImg = getObjectSignedUrl(`${process.env.map_thumb_obj_key}minified\\${r.id}.png`)
                     r.member ? r.member = true : delete r.member
@@ -240,10 +281,17 @@ exports.getMyRides = async (data) => {
                 FROM rides LEFT JOIN ride_participants ON ride_participants.ride_id = rides.id \
                 LEFT JOIN users ON users.id = rides.user_id \
                 WHERE (rides.user_id = $3 OR rides.id IN (SELECT ride_id FROM ride_participants WHERE user_id = $3)) \
-                " + dateFilter + " GROUP BY (rides.id, ride_participants.ride_id, users.name, users.surname) \
-                ORDER BY date " + ordering + " LIMIT 10 OFFSET $4",
+                " + dateFilter,
             values: [data.lon, data.lat, data.user.userid, data.range]
         }
+        if (data.organizationId !== undefined) {
+            query.text += " AND organization_id = $5"
+            query.values.push(data.organizationId)
+        } else {
+            query.text += " AND organization_id IS NULL"
+        }
+        query.text += " GROUP BY (rides.id, ride_participants.ride_id, users.name, users.surname) \
+            ORDER BY date " + ordering + " LIMIT 10 OFFSET $4"
         db.runQueryAsync(query)
             .then(res => {
                 res.rows = res.rows.map(r => {
@@ -433,7 +481,7 @@ exports.editRide = async (data) => {
                             data.id, data.user.userid, data.avg_speed, data.distance,
                             data.duration, data.group_type.toUpperCase(), data.bike_type.toLowerCase(), data.date,
                             data.title, data.comment, data.start_lat, data.start_lon,
-                            data.source, data.source_url, data.watts_kg, data.participant_limit, data.visibility, 
+                            data.source, data.source_url, data.watts_kg, data.participant_limit, data.visibility,
                             data.difficulty, data.ride_type
                         ]
                     }
