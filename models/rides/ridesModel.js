@@ -547,33 +547,54 @@ exports.deleteRide = async (data) => {
 exports.joinRide = async (data) => {
     let result = await new Promise((resolve, reject) => {
         db.runQueryWithValuesAsync(
-            "SELECT r.user_id, r.participant_limit, r.title, COUNT(rp.status) AS participants FROM rides AS r \
-            LEFT JOIN ride_participants AS rp ON rp.ride_id = r.id \
+            "SELECT r.user_id, r.participant_limit, r.title, COUNT(rp.status) AS participants, \
+            r.organization_id FROM rides AS r LEFT JOIN ride_participants AS rp ON rp.ride_id = r.id \
             WHERE r.id = $1 AND date > NOW() GROUP BY (r.id, rp.ride_id)",
             [data.id]
         )
             .then(res => {
                 if (res.rowCount == 1) {
                     if (res.rows[0].participant_limit > res.rows[0].participants) {
-                        db.runQueryWithValuesAsync(
-                            "INSERT INTO ride_participants (user_id, ride_id, status, mute_disqus) VALUES ($1, $2, $3, $4)",
-                            [data.user.userid, data.id, 'p', false]
-                        )
-                            .then(() => {
-                                if (data.user.userid !== res.rows[0].user_id) {
-                                    sendNotifications([{
-                                        userid: res.rows[0].user_id,
-                                        body: "New user joined " + res.rows[0].title,
-                                        data: { type: "newRideMember", url: "cyqler://app/ride/" + data.id }
-                                    }], "pushNewUserInRide")
-                                }
-                                resolve()
-                            })
-                            .catch(err => {
-                                reject(err)
-                            })
+                        function insertParticipant() {
+                            db.runQueryWithValuesAsync(
+                                "INSERT INTO ride_participants (user_id, ride_id, status, mute_disqus) VALUES ($1, $2, $3, $4)",
+                                [data.user.userid, data.id, 'p', false]
+                            )
+                                .then(() => {
+                                    if (data.user.userid !== res.rows[0].user_id) {
+                                        sendNotifications([{
+                                            userid: res.rows[0].user_id,
+                                            body: "New user joined " + res.rows[0].title,
+                                            data: { type: "newRideMember", url: "cyqler://app/ride/" + data.id }
+                                        }], "pushNewUserInRide")
+                                    }
+                                    resolve()
+                                })
+                                .catch(err => {
+                                    reject(err)
+                                })
+                        }
+                        if (res.rows[0].organization_id == null) {
+                            insertParticipant()
+                        } else {
+                            db.runQueryWithValuesAsync(
+                                "SELECT user_id FROM organization_participants \
+                                WHERE organization_id = $1 AND user_id = $2",
+                                [res.rows[0].organization_id, data.user.userid]
+                            )
+                                .then(res1 => {
+                                    if (res1.rowCount == 1) {
+                                        insertParticipant()
+                                    } else {
+                                        reject({ code: "notOrgPart", msg: "You are not a part of that organization." })
+                                    }
+                                })
+                                .catch(err => {
+                                    reject(err)
+                                })
+                        }
                     } else {
-                        reject({ code: "userLimit", message: "Participant limit reached!" })
+                        reject({ code: "userLimit", msg: "Participant limit reached!" })
                     }
                 } else {
                     reject(err)

@@ -13,6 +13,7 @@ jwt_secret_device=
 device_jwt_expires_in=
 jwt_secret_user_data_download=
 jwt_secret_access_token=
+jwt_secret_generic_token=
 access_token_jwt_expires_in=
 
 domain_name=

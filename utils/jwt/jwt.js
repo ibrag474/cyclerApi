@@ -59,3 +59,30 @@ exports.decodeUserDataDownloadToken = async (token) => {
     })
     return result
 }
+
+exports.signGenericToken = async (data, options) => {
+    let result = await new Promise(async (resolve, reject) => {
+        const secret = process.env.jwt_secret_generic_token
+        let _options
+        if (options == null)
+            _options = { expiresIn: 604800 }
+        else _options = options
+        console.log(_options)
+        jwt.sign(data, secret, _options, (err, token) => {
+            if (!err) resolve(token)
+            else reject(err)
+        })
+    })
+    return result
+}
+
+exports.decodeGenericToken = async (token) => {
+    let result = await new Promise((resolve, reject) => {
+        const secret = process.env.jwt_secret_generic_token
+        jwt.verify(token, secret, (err, res) => {
+            if (!err) resolve(res)
+            else reject(err)
+        })
+    })
+    return result
+}

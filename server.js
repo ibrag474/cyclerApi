@@ -14,6 +14,7 @@ const ridesRouter = require('./routes/rides')
 const userRouter = require('./routes/user')
 const gdprRouter = require('./routes/gdpr')
 const notificationsRouter = require('./routes/notifications')
+const organizationRouter = require('./routes/organizations')
 
 app.use(express.json({ limit: '50mb' }))
 app.use(express.urlencoded({ extended: false }))
@@ -38,6 +39,8 @@ app.use("/rides", accessMgr.checkToken, ridesRouter)
 app.use("/user", accessMgr.checkToken, userRouter)
 app.use("/gdpr", gdprRouter)
 app.use("/notifications", accessMgr.checkToken, notificationsRouter)
+app.use("/organizations", accessMgr.checkToken, organizationRouter)
+
 
 httpServer.listen({ port: process.env.port, host: process.env.host }, () => {
   console.log(`Cycler running on port ${process.env.port}`)

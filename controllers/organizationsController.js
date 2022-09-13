@@ -1,0 +1,79 @@
+const organizationsModel = require('../models/organizationsModel')
+const { checkProperties } = require('../utils/checkProperties')
+
+exports.invite = (req, res) => {
+    const json = req.query
+    json.user = req.user
+    const props = ["organization_id"]
+    if (checkProperties(props, json)) {
+        organizationsModel.createInvite(json)
+            .then(invite => {
+                res.json({
+                    success: {
+                        invitationLink: invite
+                    }
+                })
+            })
+            .catch(err => {
+                console.log("get /organizations/invite", err)
+                if (err.code === "inviteGenError") {
+                    console.error(err.exception)
+                    res.status(400).json({
+                        "error": {
+                            "message": "Failed to get invite.",
+                        }
+                    })
+                } else if (err.code === "notAdmin") {
+                    res.status(400).json({
+                        "error": {
+                            "code": err.code,
+                            "message": err.msg,
+                        }
+                    })
+                } else {
+                    res.status(400).json({
+                        "error": {
+                            "message": "Failed to get invite.",
+                        }
+                    })
+                }
+            })
+    } else {
+        res.status(400).json({ error: { message: "Missing parameters." } })
+    }
+}
+
+exports.join = (req, res) => {
+    const json = req.query
+    json.user = req.user
+    const props = ["t"]
+    if (checkProperties(props, json)) {
+        organizationsModel.join(json)
+            .then(status => {
+                res.json({
+                    success: {
+                        message: "Joined"
+                    }
+                })
+            })
+            .catch(err => {
+                if (err.code === "notJoined") {
+                    res.status(400).json({
+                        "error": {
+                            "code": err.code,
+                            "message": "Failed to join organization.",
+                        }
+                    })
+                } else {
+                    console.log("get /organizations/join", err)
+                    res.status(400).json({
+                        "error": {
+                            "message": "Failed to join organization.",
+                        }
+                    })
+                }
+            })
+    } else {
+        res.status(400).json({ error: { message: "Missing parameters." } })
+    }
+}
