@@ -1,5 +1,23 @@
 const db = require('../utils/db/db')
 
+exports.getMyOrganizations = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "SELECT o.id, o.title FROM organization_participants op \
+            LEFT JOIN organizations o ON o.id = op.organization_id \
+            WHERE user_id = $1",
+            [data.user.userid]
+        )
+            .then(({ rows }) => {
+                resolve(rows)
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
 exports.getUserCountInArea = async (data) => {
     let result = await new Promise((resolve, reject) => {
         db.runQueryWithValuesAsync(

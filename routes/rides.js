@@ -7,6 +7,7 @@ const ridesController = require('../controllers/rides/ridesController')
 const commentsController = require('../controllers/rides/commentsController')
 
 router.get('/nearby', ridesController.nearbyRides)
+router.get('/organization', ridesController.getOrganizationRides)
 router.get('/ride', ridesController.getRide)
 router.get("/ride/participants",ridesController.getRideParticipants)
 router.get('/gpx', ridesController.getRideGpx)

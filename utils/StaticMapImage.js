@@ -15,17 +15,17 @@ async function getStaticMapImage(geoJson, resolution, lat, lon) {
     return result
 }
 
-function generateGeoJson(trackpoints) {
+function generateGeoJson(trackpoints, startPoint) {
     let coords = []
     if (trackpoints.length >= 2)
         for (let i = 0; i < trackpoints.length; i += 2)
             coords.push([trackpoints[i], trackpoints[i + 1]])
-    return encodeURIComponent(JSON.stringify(createGeoJson(coords)))
+    return encodeURIComponent(JSON.stringify(createGeoJson(coords, startPoint)))
 }
 
-exports.uploadMap = async (rideId, trackpoints, onlyMin) => {
+exports.uploadMap = async (rideId, trackpoints, startPoint, onlyMin) => {
     let result = await new Promise(async (resolve, reject) => {
-        const geoJson = generateGeoJson(trackpoints)
+        const geoJson = generateGeoJson(trackpoints, startPoint)
         if (!onlyMin) {
             const mapImage = await getStaticMapImage(geoJson, "1280x720")
                 .catch(err => reject(err))
@@ -45,9 +45,9 @@ exports.uploadMap = async (rideId, trackpoints, onlyMin) => {
     return result
 }
 
-exports.uploadFreeRideMap = async (rideId, trackpoints) => {
+exports.uploadFreeRideMap = async (rideId, trackpoints, startPoint) => {
     let result = await new Promise(async (resolve, reject) => {
-        const geoJson = generateGeoJson(trackpoints)
+        const geoJson = generateGeoJson(trackpoints, startPoint)
         const mapImageMinified = await getStaticMapImage(geoJson, "428x172", trackpoints[0], trackpoints[1])
             .catch(err => reject(err))
         await putObject(`${process.env.map_thumb_obj_key}minified\\${rideId}.png`, Buffer.from(mapImageMinified))

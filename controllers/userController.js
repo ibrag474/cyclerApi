@@ -26,6 +26,25 @@ exports.connectToStrava = (req, res) => {
     }
 }
 
+exports.getMyOrganizations = (req, res) => {
+    const json = {}
+    json.user = req.user
+    userModel.getMyOrganizations(json)
+        .then(data => {
+            res.json({
+                organizations: data
+            })
+        })
+        .catch(err => {
+            console.log("get /user/organizations", err)
+            res.status(400).json({
+                "error": {
+                    "message": "Failed to load your organizations.",
+                }
+            })
+        })
+}
+
 exports.getUserCountInArea = (req, res) => {
     const json = req.query
     const props = ["lat", "lon"]
