@@ -77,3 +77,35 @@ exports.join = (req, res) => {
         res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
+
+exports.getUserStats = (req, res) => {
+    const json = req.query
+    json.user = req.user
+    const props = ["organization_id", "period"]
+    if (checkProperties(props, json)) {
+        organizationsModel.getUserStats(json)
+            .then(data => {
+                res.json({
+                    statistics: data
+                })
+            })
+            .catch(err => {
+                if (err.code === "noPermission") {
+                    res.status(400).json({
+                        "error": {
+                            "message": err.msg,
+                        }
+                    })
+                } else {
+                    console.log("get /organizations/analytics", err)
+                    res.status(400).json({
+                        "error": {
+                            "message": "Failed to load participant statistics.",
+                        }
+                    })
+                }
+            })
+    } else {
+        res.status(400).json({ error: { message: "Missing parameters." } })
+    }
+}
