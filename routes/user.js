@@ -3,6 +3,7 @@ const router = express.Router()
 
 const userController = require('../controllers/userController')
 
+router.get('/organizations', userController.getMyOrganizations)
 router.get('/settings', userController.getPreferences)
 router.get('/nearby', userController.getUserCountInArea)
 router.get('/profile', userController.getUserPublicProfile)

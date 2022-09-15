@@ -1,0 +1,103 @@
+const db = require('../utils/db/db')
+const { signGenericToken, decodeGenericToken } = require("../utils/jwt/jwt")
+
+exports.createInvite = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "SELECT type FROM organization_participants WHERE user_id = $1 AND organization_id = $2 AND type = 1",
+            [data.user.userid, data.organization_id]
+        )
+            .then(({ rowCount }) => {
+                if (rowCount == 1) {
+                    signGenericToken({ organization_id: data.organization_id })
+                        .then(token => {
+                            resolve(
+                                `${process.env.protocol}://${process.env.domain}/organizations/`
+                                + `join?t=${token}`
+                            )
+                        })
+                        .catch(err => {
+                            reject({ code: "inviteGenError", exception: err })
+                        })
+                } else {
+                    reject({ code: "notAdmin", msg: "You do not have rights to invite." })
+                }
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
+exports.join = async (data) => {
+    let result = await new Promise(async (resolve, reject) => {
+        const decodedToken = await decodeGenericToken(data.t).catch(err => reject(err))
+        db.runQueryWithValuesAsync(
+            "INSERT INTO organization_participants (user_id, organization_id, type) \
+            VALUES ($1, $2, 0)",
+            [data.user.userid, decodedToken.organization_id]
+        )
+            .then(({ rowCount }) => {
+                if (rowCount == 1) {
+                    resolve()
+                } else {
+                    reject({ code: "notJoined" })
+                }
+            })
+            .catch(err => {
+                if (err.code == "23505") {
+                    reject({ code: "notJoined" })
+                } else {
+                    reject(err)
+                }
+            })
+    })
+    return result
+}
+
+exports.getUserStats = async (data) => {
+    let result = await new Promise(async (resolve, reject) => {
+        //check if user is organizations admin or analytic
+        db.runQueryWithValuesAsync(
+            "SELECT type FROM organization_participants \
+            WHERE organization_id = $1 AND user_id = $2 AND type IN(1, 2)",
+            [data.organization_id, data.user.userid]
+        )
+            .then(({ rowCount }) => {
+                if (rowCount == 1) {
+                    const query = {
+                        text: "SELECT u.name, u.surname, op.number_of_points, \
+                        AVG(avg_speed)::numeric(5,2) AS avg_speed, SUM(distance) AS distance \
+                        FROM organization_participants op LEFT JOIN users u ON u.id = op.user_id \
+                        LEFT JOIN user_ride_history urh ON urh.user_id = op.user_id \
+                        WHERE organization_id = $1",
+                        values: [data.organization_id]
+                    }
+                    if (data.period === "month") {
+                        query.text += " AND date > NOW() - INTERVAL '1 MONTH' "
+                    } else if (data.period === "year") {
+                        query.text += " AND date > NOW() - INTERVAL '1 YEAR' "
+                    } else if (data.period === "total") {
+                        query.text += " "
+                    } else {
+                        query.text += " AND date > NOW() - INTERVAL '1 MONTH' "
+                    }
+                    query.text += "GROUP BY op.user_id, u.name, u.surname, op.number_of_points"
+                    db.runQueryAsync(query)
+                        .then(({ rows }) => {
+                            resolve(rows)
+                        })
+                        .catch(err => {
+                            reject(err)
+                        })
+                } else {
+                    reject({ code: "noPermission", msg: "You do not have permission." })
+                }
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
