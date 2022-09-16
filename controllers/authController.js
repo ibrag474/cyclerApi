@@ -53,12 +53,22 @@ exports.authGoogleFit = (req, res) => {
         })
     })
     .catch(err => {
-        console.log(err)
-        res.status(401).json({
-            "error": {
-                "message": "Fail",
-            }
-        });
+        if (err.code === "storeTokenFail") {
+            console.log(err.exception)
+            res.status(401).json({
+                "error": {
+                    "code": err.code,
+                    "message": err.msg,
+                }
+            });
+        } else {
+            console.log(err)
+            res.status(401).json({
+                "error": {
+                    "message": "Failed to store token",
+                }
+            })
+        }
     })
 }
 

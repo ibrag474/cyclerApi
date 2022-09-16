@@ -69,9 +69,18 @@ exports.authGoogleFit = async (data) => {
   let promise = await new Promise(async (resolve, reject) => {
     const googleFitOauth = new GoogleFitOauth()
     const tokens = await googleFitOauth.getTokens(data.code)
-    console.log(tokens)
-    //store refresh token in db
-    resolve()
+    db.runQueryWithValuesAsync(
+      "INSERT INTO google_tokens (userid, refresh_token) VALUES ($1, $2) \
+      ON CONFLICT (userid) DO UPDATE SET refresh_token = $2",
+      [data.user.userid, tokens.refresh_token]
+    )
+    .then(() => {
+      resolve()
+    }) 
+    .catch(err => {
+      reject({ code: "storeTokenFail", msg: "Failed to store token", exception: err })
+    })
+    
   })
   return promise
 }
