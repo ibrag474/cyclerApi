@@ -109,3 +109,37 @@ exports.getUserStats = (req, res) => {
         res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
+
+exports.startStopActivity = (req, res) => {
+    const json = req.body
+    json.user = req.user
+    const props = ["organization_id", "lat", "lon"]
+    if (checkProperties(props, json)) {
+        organizationsModel.startStopActivity(json)
+            .then(data => {
+                res.json({
+                    success: {
+                        message: "Activity started."
+                    }
+                })
+            })
+            .catch(err => {
+                if (err.code === "noPermission") {
+                    res.status(400).json({
+                        "error": {
+                            "message": err.msg,
+                        }
+                    })
+                } else {
+                    console.log("get /organizations/analytics", err)
+                    res.status(400).json({
+                        "error": {
+                            "message": "Failed to load participant statistics.",
+                        }
+                    })
+                }
+            })
+    } else {
+        res.status(400).json({ error: { message: "Missing parameters." } })
+    }
+}
