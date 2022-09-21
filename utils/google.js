@@ -5,7 +5,9 @@ const CLIENT_SECRET = process.env.google_client_secret
 const REDIRECT_URL = process.env.google_redirect_url
 
 const scopes = [
-    "https://www.googleapis.com/auth/fitness.activity.read"
+    "https://www.googleapis.com/auth/fitness.activity.read",
+    "https://www.googleapis.com/auth/fitness.location.read",
+    "https://www.googleapis.com/auth/fitness.location.write"
 ]
 
 class GoogleFitOauth {
