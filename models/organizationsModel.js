@@ -106,11 +106,11 @@ exports.getUserStats = async (data) => {
 exports.startStopActivity = async (data) => {
     let result = await new Promise(async (resolve, reject) => {
         db.runQueryWithValuesAsync(
-            "SELECT id WHERE user_id = $1 AND finish_lat IS NULL AND finish_lon IS NULL",
+            "SELECT id FROM user_ride_history WHERE user_id = $1 AND finish_lat IS NULL AND finish_lon IS NULL",
             [data.user.userid]
         )
             .then(res => {
-                if (res.rowCount > 1) {
+                if (res.rowCount > 0) {
                     db.runQueryWithValuesAsync(
                         "UPDATE user_ride_history SET \
                         distance = CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($2, $1)) AS int), \
@@ -120,7 +120,7 @@ exports.startStopActivity = async (data) => {
                         [data.lat, data.lon, res.rows[0].id]
                     )
                         .then(res1 => {
-                            resolve()
+                            resolve("finished")
                         })
                         .catch(err => {
                             reject(err)
@@ -134,7 +134,7 @@ exports.startStopActivity = async (data) => {
                         [id, data.user.userid, data.lat, data.lon]
                     )
                     .then(res1 => {
-                        resolve()
+                        resolve("started")
                     })
                     .catch(err => {
                         reject(err)

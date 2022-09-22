@@ -113,13 +113,14 @@ exports.getUserStats = (req, res) => {
 exports.startStopActivity = (req, res) => {
     const json = req.body
     json.user = req.user
-    const props = ["organization_id", "lat", "lon"]
+    const props = ["lat", "lon"]
     if (checkProperties(props, json)) {
         organizationsModel.startStopActivity(json)
-            .then(data => {
+            .then(code => {
                 res.json({
                     success: {
-                        message: "Activity started."
+                        code: code,
+                        message: "Activity recorded."
                     }
                 })
             })
@@ -131,7 +132,7 @@ exports.startStopActivity = (req, res) => {
                         }
                     })
                 } else {
-                    console.log("get /organizations/analytics", err)
+                    console.log("get /organizations/startstop_activity", err)
                     res.status(400).json({
                         "error": {
                             "message": "Failed to load participant statistics.",
