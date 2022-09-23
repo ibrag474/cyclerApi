@@ -18,6 +18,25 @@ exports.getMyOrganizations = async (data) => {
     return result
 }
 
+exports.getMyStatistics = async (data) => {
+    let result = await new Promise((resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "SELECT SUM(distance) AS total_distance, SUM(duration) AS total_duration, \
+            SUM(op.number_of_points) AS cyqler_points FROM organization_participants op \
+            LEFT JOIN user_ride_history urh ON urh.user_id = op.user_id \
+            WHERE op.user_id = $1",
+            [data.user.userid]
+        )
+            .then(({ rows }) => {
+                resolve(rows[0])
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
 exports.getUserCountInArea = async (data) => {
     let result = await new Promise((resolve, reject) => {
         db.runQueryWithValuesAsync(
