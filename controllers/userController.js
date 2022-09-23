@@ -45,6 +45,25 @@ exports.getMyOrganizations = (req, res) => {
         })
 }
 
+exports.getMyStatistics = async (req, res) => {
+    const json = req.query
+    json.user = req.user
+    userModel.getMyStatistics(json)
+        .then(data => {
+            res.json({
+                statistics: data
+            })
+        })
+        .catch(err => {
+            console.log("get /user/statistics", err)
+            res.status(400).json({
+                "error": {
+                    "message": "Failed to get statistics.",
+                }
+            })
+        })
+}
+
 exports.getUserCountInArea = (req, res) => {
     const json = req.query
     const props = ["lat", "lon"]
