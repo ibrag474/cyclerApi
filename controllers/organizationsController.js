@@ -44,9 +44,9 @@ exports.invite = (req, res) => {
 }
 
 exports.join = (req, res) => {
-    const json = req.query
+    const json = req.body
     json.user = req.user
-    const props = ["t"]
+    const props = ["token"]
     if (checkProperties(props, json)) {
         organizationsModel.join(json)
             .then(status => {

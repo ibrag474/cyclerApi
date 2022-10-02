@@ -284,7 +284,7 @@ exports.getMyRides = async (data) => {
                 " + dateFilter,
             values: [data.lon, data.lat, data.user.userid, data.range]
         }
-        if (data.organizationId !== undefined) {
+        if (data.organizationId !== undefined && data.organizationId !== "0") {
             query.text += " AND organization_id = $5"
             query.values.push(data.organizationId)
         } else {
