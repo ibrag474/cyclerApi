@@ -46,14 +46,14 @@ exports.sendEmailConfirmationLink = (email, code) => {
     const confirmationEmailHTML = `<h3>Congratulations, you have successfully registered on Cyqler</h3>
     <p>Please confirm that you entered your e-mail address correctly.</p>
     <p>Click on the link below to complete the registration process.</p>
-    <a href="${process.env.protocol}://${process.env.domain}/auth/confirm_email?code=${code}">Confirm my e-mail</a>
+    <a href="${process.env.protocol}://${process.env.domain}/api/auth/confirm_email?code=${code}">Confirm my e-mail</a>
     <p>If you have not registered anywhere, please ignore this letter.</p>
     <p>Best wishes,</p>
     <p>Cyqler team</p>`
     const confirmationEmailPlain = `Congratulations, you have successfully registered on Cyqler\n
     Please confirm that you entered your e-mail address correctly.\n
     Click on the link below to complete the registration process.\n
-    ${process.env.protocol}://${process.env.domain}/auth/confirm_email?code=${code}\n
+    ${process.env.protocol}://${process.env.domain}/api/auth/confirm_email?code=${code}\n
     If you have not registered anywhere, please ignore this letter.\n
     Best wishes,\nCyqler team`
     sendEmail({ receiver: email, subject: "E-mail confirmation", text: confirmationEmailPlain, html: confirmationEmailHTML })
