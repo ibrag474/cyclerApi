@@ -2,6 +2,7 @@ const db = require('../utils/db/db')
 const pswdHash = require('../utils/hashPswd')
 const { signDeviceAuthToken, signAccessToken } = require('../utils/jwt/jwt')
 const { generateId } = require('../utils/genId')
+const e = require('express')
 
 const DEFAULT_USER_SETTINGS = {
   "push": true,
@@ -116,10 +117,11 @@ exports.loginWithGoogle = async (body) => {
 exports.loginWithApple = async (body) => {
   const { verifyAppleIDToken } = require("../utils/jwt/verifyAppleSignInJWT")
   let result = await new Promise(async (resolve, reject) => {
-    const payload = await verifyAppleIDToken(body.token)
+    let payload = await verifyAppleIDToken(body.token)
       .catch(err => {
         reject(err)
       })
+    payload.email = payload.email.toLowerCase()
     checkUserAccount(payload.email)
       .then(status => {
         if (status === "REGISTERED") {
@@ -151,6 +153,7 @@ exports.loginWithApple = async (body) => {
 
 exports.loginWithEmail = async (body) => {
   let promise = await new Promise(async (resolve, reject) => {
+    body.email = body.email.toLowerCase()
     checkUserAccount(body.email)
       .then(status => {
         if (status === "REGISTERED") {
@@ -450,6 +453,7 @@ exports.confirmEmail = async (code) => {
 
 exports.resendConfirmationEmail = (email) => {
   const promise = new Promise((resolve, reject) => {
+    email = email.toLowerCase()
     db.runQueryWithValuesAsync(
       'SELECT id FROM users WHERE email = $1',
       [email]
@@ -483,6 +487,7 @@ exports.resendConfirmationEmail = (email) => {
 
 exports.forgotPassword = async (email) => {
   const promise = await new Promise((resolve, reject) => {
+    email = email.toLowerCase()
     db.runQueryWithValuesAsync(
       "SELECT id FROM users WHERE email = $1",
       [email]
