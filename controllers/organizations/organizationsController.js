@@ -1,5 +1,5 @@
-const organizationsModel = require('../models/organizationsModel')
-const { checkProperties } = require('../utils/checkProperties')
+const organizationsModel = require('../../models/organizations/organizationsModel')
+const { checkProperties } = require('../../utils/checkProperties')
 
 exports.invite = (req, res) => {
     const json = req.query

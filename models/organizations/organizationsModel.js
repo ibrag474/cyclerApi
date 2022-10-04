@@ -1,6 +1,6 @@
-const db = require('../utils/db/db')
-const { signGenericToken, decodeGenericToken } = require("../utils/jwt/jwt")
-const { generateId } = require('../utils/genId')
+const db = require('../../utils/db/db')
+const { signGenericToken, decodeGenericToken } = require("../../utils/jwt/jwt")
+const { generateId } = require('../../utils/genId')
 
 exports.createInvite = async (data) => {
     let result = await new Promise((resolve, reject) => {

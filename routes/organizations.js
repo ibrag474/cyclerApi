@@ -1,7 +1,7 @@
 const express = require('express')
 const router = express.Router()
 
-const orgController = require('../controllers/organizationsController')
+const orgController = require('../controllers/organizations/organizationsController')
 
 router.get("/invite", orgController.invite)
 router.get("/participant_statistics", orgController.getUserStats)
