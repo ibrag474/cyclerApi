@@ -1,4 +1,5 @@
 const db = require('../utils/db/db')
+const { getObjectSignedUrl } = require('../utils/aws')
 
 exports.getMyOrganizations = async (data) => {
     let result = await new Promise((resolve, reject) => {
@@ -9,7 +10,11 @@ exports.getMyOrganizations = async (data) => {
             [data.user.userid]
         )
             .then(({ rows }) => {
-                resolve(rows)
+                const result = rows.map(r => {
+                    r.logoUrl = getObjectSignedUrl(`${process.env.organization_logo_obj_key}${r.id}.png`)
+                    return r
+                })
+                resolve(result)
             })
             .catch(err => {
                 reject(err)

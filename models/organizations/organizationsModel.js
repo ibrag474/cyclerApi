@@ -1,6 +1,6 @@
-const db = require('../utils/db/db')
-const { signGenericToken, decodeGenericToken } = require("../utils/jwt/jwt")
-const { generateId } = require('../utils/genId')
+const db = require('../../utils/db/db')
+const { signGenericToken, decodeGenericToken } = require("../../utils/jwt/jwt")
+const { generateId } = require('../../utils/genId')
 
 exports.createInvite = async (data) => {
     let result = await new Promise((resolve, reject) => {
@@ -13,8 +13,7 @@ exports.createInvite = async (data) => {
                     signGenericToken({ organization_id: data.organization_id })
                         .then(token => {
                             resolve(
-                                `${process.env.protocol}://${process.env.domain}/organizations/`
-                                + `join?t=${token}`
+                                `https://cyqler.com/api?page=join_organization/${token}`
                             )
                         })
                         .catch(err => {
@@ -33,10 +32,10 @@ exports.createInvite = async (data) => {
 
 exports.join = async (data) => {
     let result = await new Promise(async (resolve, reject) => {
-        const decodedToken = await decodeGenericToken(data.t).catch(err => reject(err))
+        const decodedToken = await decodeGenericToken(data.token).catch(err => reject(err))
         db.runQueryWithValuesAsync(
-            "INSERT INTO organization_participants (user_id, organization_id, type) \
-            VALUES ($1, $2, 0)",
+            "INSERT INTO organization_participants (user_id, organization_id, type, joining_date) \
+            VALUES ($1, $2, 0, NOW())",
             [data.user.userid, decodedToken.organization_id]
         )
             .then(({ rowCount }) => {
