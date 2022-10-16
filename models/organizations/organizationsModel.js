@@ -111,64 +111,82 @@ exports.startStopActivity = async (data) => {
             WHERE user_id = $1",
             [data.user.userid]
         )
-        .then(res0 => {
-            if (res0.rowCount > 0) {
-                db.runQueryWithValuesAsync(
-                    "SELECT id FROM user_ride_history WHERE user_id = $1 AND finish_lat IS NULL AND finish_lon IS NULL",
-                    [data.user.userid]
-                )
-                    .then(res => {
-                        if (res.rowCount > 0) {
-                            const queries = [
-                                {
-                                    text: "UPDATE user_ride_history SET \
+            .then(res0 => {
+                if (res0.rowCount > 0) {
+                    db.runQueryWithValuesAsync(
+                        "SELECT id FROM user_ride_history WHERE user_id = $1 AND finish_lat IS NULL AND finish_lon IS NULL",
+                        [data.user.userid]
+                    )
+                        .then(res => {
+                            if (res.rowCount > 0) {
+                                const queries = [
+                                    {
+                                        text: "UPDATE user_ride_history SET \
                                     distance = CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($2, $1)) AS int), \
                                     duration = (EXTRACT(EPOCH FROM (NOW() - date)) / 60), \
                                     avg_speed = (CAST(ST_DistanceSphere(ST_MakePoint(start_lon, start_lat),ST_MakePoint($2, $1)) AS int) / 1000) / (EXTRACT(EPOCH FROM (NOW() - date)) / 3600), \
                                     finish_lat = $1, finish_lon = $2 WHERE id = $3",
-                                    values: [data.lat, data.lon, res.rows[0].id]
-                                },
-                                {
-                                    text: "UPDATE organization_participants SET \
+                                        values: [data.lat, data.lon, res.rows[0].id]
+                                    },
+                                    {
+                                        text: "UPDATE organization_participants SET \
                                         number_of_points = number_of_points + \
                                         (points_coefficient * (SELECT points_per_km FROM organizations WHERE id = organization_id) * (SELECT SUM(distance / 1000) FROM user_ride_history \
                                         WHERE user_id = $1)) WHERE user_id = $1",
-                                    values: [data.user.userid]
-                                }
-                            ]
-                            db.runTransactionsAsync(queries)
-                                .then(res1 => {
-                                    resolve("finished")
-                                })
-                                .catch(err => {
-                                    reject(err)
-                                })
-                        } else {
-                            const id = generateId(11)
-                            db.runQueryWithValuesAsync(
-                                "INSERT INTO user_ride_history \
+                                        values: [data.user.userid]
+                                    }
+                                ]
+                                db.runTransactionsAsync(queries)
+                                    .then(res1 => {
+                                        resolve("finished")
+                                    })
+                                    .catch(err => {
+                                        reject(err)
+                                    })
+                            } else {
+                                const id = generateId(11)
+                                db.runQueryWithValuesAsync(
+                                    "INSERT INTO user_ride_history \
                                 (id, user_id, date, start_lat, start_lon) \
                                 VALUES ($1, $2, NOW(), $3, $4)",
-                                [id, data.user.userid, data.lat, data.lon]
-                            )
-                                .then(res1 => {
-                                    resolve("started")
-                                })
-                                .catch(err => {
-                                    reject(err)
-                                })
-                        }
-                    })
-                    .catch(err => {
-                        reject(err)
-                    })
-            } else {
-                reject({ code: "noPermission", msg: "Only organization members can track their activities." })
-            }
-        })
-        .catch(err => {
-            reject(err)
-        })
+                                    [id, data.user.userid, data.lat, data.lon]
+                                )
+                                    .then(res1 => {
+                                        resolve("started")
+                                    })
+                                    .catch(err => {
+                                        reject(err)
+                                    })
+                            }
+                        })
+                        .catch(err => {
+                            reject(err)
+                        })
+                } else {
+                    reject({ code: "noPermission", msg: "Only organization members can track their activities." })
+                }
+            })
+            .catch(err => {
+                reject(err)
+            })
+    })
+    return result
+}
+
+exports.getUserNumber = async (data) => {
+    let result = await new Promise(async (resolve, reject) => {
+        db.runQueryWithValuesAsync(
+            "SELECT COUNT(*) AS users FROM organization_participants \
+            WHERE organization_id = \
+            (SELECT organization_id FROM organization_participants WHERE organization_id = $1 AND user_id = $2)",
+            [data.organization_id, data.user.userid]
+        )
+            .then(res => {
+                resolve(res.rows[0])
+            })
+            .catch(err => {
+                reject(err)
+            })
     })
     return result
 }

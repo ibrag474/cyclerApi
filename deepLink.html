@@ -16,7 +16,16 @@
                 link += '/' + id
             }
         }
-        document.body.innerHTML += '<a href="' + link + '">Open app</a>'
+        if (page === "join_organization") {
+            document.body.innerHTML 
+                += '<p>If you were not redirected to the application \
+                    <a href="https://cyqler.com/for-employee/#how_to_start" target="_blank">\
+                        click here\
+                    </a>\
+                </p>'
+        } else {
+            document.body.innerHTML += '<a href="' + link + '">Open app</a>'
+        }
         window.location = link
     </script>
 </body>
