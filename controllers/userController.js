@@ -65,7 +65,6 @@ exports.getMyStatistics = async (req, res) => {
 }
 
 exports.getUserCountInArea = (req, res) => {
-    console.log("rerer")
     const json = req.query
     const props = ["lat", "lon"]
     if (checkProperties(props, json)) {
