@@ -6,6 +6,7 @@ const challengesController = require('../controllers/organizations/challengesCon
 
 router.get("/invite", orgController.invite)
 router.get("/participant_statistics", orgController.getUserStats)
+router.get("/participant_number", orgController.getUserNumber)
 
 router.post("/join", orgController.join)
 router.post("/startstop_activity", orgController.startStopActivity)

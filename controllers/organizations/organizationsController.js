@@ -144,3 +144,27 @@ exports.startStopActivity = (req, res) => {
         res.status(400).json({ error: { message: "Missing parameters." } })
     }
 }
+
+exports.getUserNumber = (req, res) => {
+    const json = req.query
+    json.user = req.user
+    const props = ["organization_id"]
+    if (checkProperties(props, json)) {
+        organizationsModel.getUserNumber(json)
+            .then(data => {
+                res.json({
+                    success: data
+                })
+            })
+            .catch(err => {
+                console.log("get /organizations/participant_number", err)
+                res.status(400).json({
+                    "error": {
+                        "message": "Failed to load participant statistics.",
+                    }
+                })
+            })
+    } else {
+        res.status(500).json({ error: { message: "Missing parameters." } })
+    }
+}
