@@ -132,7 +132,120 @@ exports.startStopActivity = (req, res) => {
                         }
                     })
                 } else {
-                    console.log("get /organizations/startstop_activity", err)
+                    console.log("POST /organizations/startstop_activity", err)
+                    res.status(400).json({
+                        "error": {
+                            "message": "Failed to load participant statistics.",
+                        }
+                    })
+                }
+            })
+    } else {
+        res.status(400).json({ error: { message: "Missing parameters." } })
+    }
+}
+
+exports.startActivity = (req, res) => {
+    const json = req.body
+    json.user = req.user
+    const props = ["lat", "lon", "date"]
+    if (checkProperties(props, json)) {
+        organizationsModel.startActivity(json)
+            .then(newActivityId => {
+                res.json({
+                    success: {
+                        activityId: newActivityId,
+                        message: "Activity started."
+                    }
+                })
+            })
+            .catch(err => {
+                if (err.code === "noPermission") {
+                    res.status(400).json({
+                        "error": {
+                            "message": err.msg,
+                        }
+                    })
+                } else {
+                    console.log("POST /organizations/start_activity", err)
+                    res.status(400).json({
+                        "error": {
+                            "message": "Failed to load participant statistics.",
+                        }
+                    })
+                }
+            })
+    } else {
+        res.status(400).json({ error: { message: "Missing parameters." } })
+    }
+}
+
+exports.stopActivity = (req, res) => {
+    const json = req.body
+    json.user = req.user
+    const props = ["lat", "lon", "date", "id"]
+    if (checkProperties(props, json)) {
+        organizationsModel.stopActivity(json)
+            .then(status => {
+                res.json({
+                    success: {
+                        status: status,
+                        message: "Activity stopped."
+                    }
+                })
+            })
+            .catch(err => {
+                if (err.code === "noPermission") {
+                    res.status(400).json({
+                        "error": {
+                            "message": err.msg,
+                        }
+                    })
+                } else {
+                    console.log("POST /organizations/stop_activity", err)
+                    res.status(400).json({
+                        "error": {
+                            "message": "Failed to load participant statistics.",
+                        }
+                    })
+                }
+            })
+    } else {
+        res.status(400).json({ error: { message: "Missing parameters." } })
+    }
+}
+
+exports.postActivity = (req, res) => {
+    const json = req.body
+    json.user = req.user
+    const props = ["startLat", "startLon", "finishLat", "finishLon", "startDate", "finishDate"]
+    if (checkProperties(props, json)) {
+        organizationsModel.postActivity(json)
+            .then(status => {
+                res.json({
+                    success: {
+                        status: status,
+                        message: "Activity recorded."
+                    }
+                })
+            })
+            .catch(err => {
+                if (err.code === "noPermission") {
+                    res.status(400).json({
+                        "error": {
+                            "code": "noPermission",
+                            "message": err.msg,
+                        }
+                    })
+                } else if (err.code === "distanceZero") {
+                    res.status(400).json({
+                        "error": {
+                            "code": "distanceZero",
+                            "message": err.msg,
+                        }
+                    })
+                } else {
+                    console.log("POST /organizations/stop_activity", err)
                     res.status(400).json({
                         "error": {
                             "message": "Failed to load participant statistics.",
